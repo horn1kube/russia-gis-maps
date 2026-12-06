@@ -1,0 +1,56 @@
+openapi: 3.1.0
+info:
+  title: Rufreegis API
+  version: 0.1.0
+  description: Engine-independent routing API in front of Valhalla. Coordinates are WGS84, written as lat,lon in query strings and [lon, lat] inside GeoJSON.
+paths:
+  /health:
+    get:
+      summary: Liveness probe
+      responses:
+        '200': { description: ok }
+  /route:
+    get:
+      summary: Build a route between two points
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, example: '59.8795,30.3195' }, description: 'lat,lon (addresses arrive with the geocoder)' }
+        - { name: to, in: query, required: true, schema: { type: string, example: '59.8850,30.3300' } }
+        - { name: mode, in: query, schema: { type: string, enum: [auto, pedestrian, bicycle], default: auto } }
+        - { name: lang, in: query, schema: { type: string, default: ru }, description: Instruction language (ru, en, ...) }
+      responses:
+        '200':
+          description: Route
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Route' }
+        '400': { description: Missing or invalid parameters }
+        '404': { description: No route found (for example a point outside the loaded region) }
+        '422': { description: from/to is an address but the geocoder is not connected yet }
+        '429': { description: Rate limit exceeded }
+        '502': { description: Routing engine unavailable }
+components:
+  schemas:
+    Point:
+      type: object
+      required: [lat, lon]
+      properties: { lat: { type: number }, lon: { type: number } }
+    Step:
+      type: object
+      properties:
+        instruction: { type: string }
+        distance: { type: integer, description: meters }
+        duration: { type: integer, description: seconds }
+        type: { type: integer, description: Valhalla maneuver type }
+        street: { type: [string, 'null'] }
+        location: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+    Route:
+      type: object
+      properties:
+        mode: { type: string }
+        from: { $ref: '#/components/schemas/Point' }
+        to: { $ref: '#/components/schemas/Point' }
+        distance: { type: integer, description: meters }
+        duration: { type: integer, description: seconds }
+        bbox: { type: array, items: { type: number }, minItems: 4, maxItems: 4, description: 'minLon, minLat, maxLon, maxLat' }
+        geometry: { type: object, description: GeoJSON LineString }
+        steps: { type: array, items: { $ref: '#/components/schemas/Step' } }

@@ -17,7 +17,35 @@ export interface MapOptions {
   sprite?: string;
   /** URL of the entrances PMTiles archive built by `tiles/build.sh`. Optional. */
   entrances?: string;
+  /** Base URL of the Rufreegis proxy (e.g. `http://localhost:8080`). Needed for `route()`. */
+  api?: string;
   lang?: string;
+}
+
+export type RouteMode = 'auto' | 'pedestrian' | 'bicycle';
+
+export interface RouteStep {
+  instruction: string;
+  distance: number;
+  duration: number;
+  type: number;
+  street: string | null;
+  location: LngLat;
+}
+
+export interface Route {
+  mode: RouteMode;
+  distance: number;
+  duration: number;
+  bbox: [number, number, number, number];
+  geometry: { type: 'LineString'; coordinates: LngLat[] };
+  steps: RouteStep[];
+}
+
+export class RouteError extends Error {
+  constructor(readonly status: number, readonly code: string, message?: string) {
+    super(message ?? code);
+  }
 }
 
 export interface MarkerOptions {
@@ -83,6 +111,43 @@ export class RufreegisMap {
 
   on(event: 'click', handler: (position: LngLat) => void): void {
     this.map.on(event, (e) => handler([e.lngLat.lng, e.lngLat.lat]));
+  }
+
+  /** Requests a route from the proxy and draws it. Points are [lon, lat]. */
+  async route(from: LngLat, to: LngLat, options: { mode?: RouteMode; lang?: string; fit?: boolean } = {}): Promise<Route> {
+    if (!this.opts.api) throw new Error('Set the `api` option to use route()');
+    const params = new URLSearchParams({
+      from: `${from[1]},${from[0]}`,
+      to: `${to[1]},${to[0]}`,
+      mode: options.mode ?? 'auto',
+      lang: options.lang ?? this.opts.lang ?? 'ru',
+    });
+    const res = await fetch(`${this.opts.api.replace(/\/$/, '')}/route?${params}`);
+    const body = await res.json();
+    if (!res.ok) throw new RouteError(res.status, body.error ?? 'error', body.message);
+    this.drawRoute(body as Route);
+    if (options.fit !== false) {
+      const [w, s, e, n] = (body as Route).bbox;
+      this.map.fitBounds([[w, s], [e, n]], { padding: 60, duration: 0 });
+    }
+    return body as Route;
+  }
+
+  clearRoute(): void {
+    const source = this.map.getSource('rufreegis-route') as maplibregl.GeoJSONSource | undefined;
+    source?.setData({ type: 'FeatureCollection', features: [] });
+  }
+
+  private drawRoute(route: Route): void {
+    const data = { type: 'Feature', properties: {}, geometry: route.geometry } as const;
+    const source = this.map.getSource('rufreegis-route') as maplibregl.GeoJSONSource | undefined;
+    if (source) {
+      source.setData(data);
+      return;
+    }
+    this.map.addSource('rufreegis-route', { type: 'geojson', data });
+    this.map.addLayer({ id: 'rufreegis-route-casing', type: 'line', source: 'rufreegis-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 9 } });
+    this.map.addLayer({ id: 'rufreegis-route', type: 'line', source: 'rufreegis-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1c7ed6', 'line-width': 5 } });
   }
 
   destroy(): void {

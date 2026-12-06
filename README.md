@@ -31,6 +31,14 @@ const map = new RufreegisMap({
 map.addMarker([30.32, 59.88], { popup: 'Hello' });
 ```
 
+## Routing
+
+Routing runs on Valhalla behind a small proxy (, API in [docs/openapi.yaml](docs/openapi.yaml)).
+
+\\n
+\\n
+Modes: , , . Points are [lon, lat]. Addresses in / come with the geocoder.
+
 ## Layout
 
 | Dir | Purpose |
@@ -39,6 +47,7 @@ map.addMarker([30.32, 59.88], { popup: 'Hello' });
 | `style/` | map style builder, `lang` support |
 | `glyphs/` | Noto Sans glyph PBFs (SIL OFL) |
 | `sprite/` | POI icon sprite generated from Maki (CC0) by `npm run build -w style` |
+| `server/` | Valhalla routing proxy (Node, no dependencies) |
 | `sdk/` | `@rufreegis/map` (MapLibre GL JS) |
 | `demo/` | example page |
 

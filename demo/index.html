@@ -1,21 +1,43 @@
 <!doctype html>
 <html lang="ru">
 <head><meta charset="utf-8"><title>Rufreegis demo</title>
-<style>html,body,#map{margin:0;height:100%;overflow:hidden}</style></head>
+<style>html,body,#map{margin:0;height:100%;overflow:hidden}#panel{position:absolute;top:10px;left:10px;background:#fff;padding:8px 10px;border-radius:6px;box-shadow:0 1px 4px #0004;font:13px system-ui}#info{margin-top:6px}</style></head>
 <body>
 <div id="map"></div>
+<div id="panel"><select id="mode"><option value="auto">Car</option><option value="pedestrian">Walk</option><option value="bicycle">Bike</option></select> <button id="reset">Reset</button><div id="info"></div></div>
 <script type="module">
   import { RufreegisMap } from '@rufreegis/map';
   const map = new RufreegisMap({
     container: 'map',
     tiles: '/tiles/region.pmtiles',
     entrances: '/tiles/entrances.pmtiles',
+    api: 'http://localhost:8080',
     glyphs: '/glyphs/{fontstack}/{range}.pbf',
     sprite: '/sprite/sprite',
     center: [30.32, 59.88], zoom: 16,
   });
   window.rufreegis = map;
-  map.on('click', (p) => map.addMarker(p, { popup: p.map((v) => v.toFixed(5)).join(', ') }));
+  const panel = document.getElementById('panel');
+  const info = document.getElementById('info');
+  let points = [];
+  let markers = [];
+  const reset = () => { markers.forEach((m) => m.remove()); markers = []; points = []; map.clearRoute(); info.textContent = 'Click the map: start, then finish'; };
+  const modeSelect = document.getElementById('mode');
+  const build = async () => {
+    try {
+      const r = await map.route(points[0], points[1], { mode: modeSelect.value, fit: false });
+      info.textContent = (r.distance / 1000).toFixed(2) + ' km, ' + Math.round(r.duration / 60) + ' min';
+    } catch (e) { info.textContent = 'Route error: ' + e.message; }
+  };
+  map.on('click', (p) => {
+    if (points.length === 2) reset();
+    points.push(p);
+    markers.push(map.addMarker(p, { color: points.length === 1 ? '#2f9e44' : '#e03131' }));
+    if (points.length === 2) build();
+  });
+  modeSelect.addEventListener('change', () => points.length === 2 && build());
+  document.getElementById('reset').addEventListener('click', reset);
+  reset();
 </script>
 </body>
 </html>

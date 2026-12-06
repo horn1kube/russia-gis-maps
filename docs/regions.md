@@ -4,6 +4,8 @@ A region needs four things: map tiles, an entrances layer, a routing graph and a
 
 Reference setup in this repository: Saint Petersburg and Leningrad Oblast.
 
+> Build the tiles for the same area as the routing graph and the search index. Search and routes work wherever their data reaches; the map only draws where tiles exist, so a smaller tile bounding box leaves addresses and routes on an empty background. For the reference setup use `tiles/build.sh data/osm/region.osm.pbf 28.0,58.5,33.2,61.4` (about 190 MB).
+
 ## 1. Get an extract
 
 Download a `.osm.pbf` for your area from [Geofabrik](https://download.geofabrik.de/) or any other source. If it is bigger than you need, cut it:

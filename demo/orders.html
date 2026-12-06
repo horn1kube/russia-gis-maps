@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>Rufreegis: развоз заказов</title>
+<link rel="stylesheet" href="/ui.css"></head>
+<body>
+<div id="map"></div>
+<div id="panel">
+  <h1>Склад и 10 заказов</h1>
+  <label class="switch"><input type="checkbox" id="optimize" checked><span></span>Оптимизировать порядок объезда</label>
+  <button id="go" class="btn-primary" style="width:100%">Рассчитать</button>
+  <div class="chips" id="summary"></div>
+  <ol id="list"></ol>
+</div>
+<script type="module">
+  import { RufreegisMap } from '@rufreegis/map';
+
+  const map = new RufreegisMap({
+    container: 'map',
+    tiles: '/tiles/region.pmtiles',
+    entrances: '/tiles/entrances.pmtiles',
+    api: 'http://localhost:8090',
+    glyphs: '/glyphs/{fontstack}/{range}.pbf',
+    sprite: '/sprite/sprite',
+    center: [30.32, 59.88], zoom: 12,
+  });
+
+  const WAREHOUSE = { name: 'Склад', pos: [30.3195, 59.8795] };
+  // the same ten orders every time, so the two modes can be compared
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const ORDERS = Array.from({ length: 10 }, (_, i) => ({
+    name: `Заказ №${101 + i}`,
+    pos: [30.28 + rnd() * 0.09, 59.855 + rnd() * 0.05],
+  }));
+
+  const SERVICE_MIN = 5;
+  const START = 9 * 60;
+  const clock = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(Math.round(min) % 60).padStart(2, '0')}`;
+  const $ = (id) => document.getElementById(id);
+
+  const warehouseStyle = { icon: 'store', color: '#f08c00', label: '', popup: WAREHOUSE.name };
+  const orderStyle = (o) => ({ icon: 'box', color: '#7048e8', popup: o.name });
+
+  async function build() {
+    $('summary').textContent = 'Считаю…';
+    $('list').replaceChildren();
+    try {
+      const route = await map.route(WAREHOUSE.pos, WAREHOUSE.pos, {
+        via: ORDERS.map((o) => o.pos),
+        optimize: $('optimize').checked,
+        mode: 'auto',
+        fit: false,
+        markers: [warehouseStyle, ...ORDERS.map(orderStyle), warehouseStyle],
+      });
+      const [w, so, e, n] = route.bbox;
+      map.map.fitBounds([[w, so], [e, n]], { padding: { top: 50, bottom: 50, right: 50, left: 400 }, duration: 0 });
+      show(route);
+    } catch (e) {
+      $('summary').textContent = 'Ошибка: ' + (e.code || e.message);
+    }
+  }
+
+  function show(route) {
+    // route.order[k] is the input index of the k-th stop; route.legs[k] ends at that stop
+    let t = START;
+    const rows = route.order.map((inputIndex, k) => {
+      t += route.legs[k].duration / 60;
+      const arrive = t;
+      t += SERVICE_MIN;
+      return { order: ORDERS[inputIndex], n: k + 1, arrive, leg: route.legs[k] };
+    });
+    t += route.legs[route.legs.length - 1].duration / 60;
+    const hours = (min) => `${Math.floor(min / 60)} ч ${String(Math.round(min) % 60).padStart(2, '0')} мин`;
+    $('summary').innerHTML = `
+      <div class="chip"><b>${(route.distance / 1000).toFixed(1)} км</b><small>расстояние</small></div>
+      <div class="chip"><b>${hours(t - START)}</b><small>всего в пути</small></div>
+      <div class="chip accent"><b>${clock(t)}</b><small>возврат</small></div>`;
+    $('list').replaceChildren(...rows.map((r, k) => {
+      const li = document.createElement('li');
+      li.innerHTML = `<span class="n">${r.n}</span><span class="name">${r.order.name}</span><span class="eta"><b>${clock(r.arrive)}</b><small>${(r.leg.distance / 1000).toFixed(1)} км от предыдущей</small></span>`;
+      li.addEventListener('click', () => {
+        map.map.flyTo({ center: r.order.pos, zoom: 15, padding: { left: 390 } });
+        map.routeMarkers[k + 1].togglePopup();
+      });
+      map.routeMarkers[k + 1].getPopup().setHTML(`<b>${r.order.name}</b><br><span style="color:#868e96">Прибытие ${clock(r.arrive)}</span>`);
+      return li;
+    }));
+  }
+
+  $('go').addEventListener('click', build);
+  $('optimize').addEventListener('change', build);
+  map.map.on('load', build);
+</script>
+</body>
+</html>

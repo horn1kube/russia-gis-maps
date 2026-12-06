@@ -18,6 +18,8 @@ const json = (res, status, body, headers = {}) => {
   res.end(JSON.stringify(body));
 };
 
+const MAX_VIA = 18;
+
 export function createApp(config, fetchImpl = fetch) {
   const hits = new Map();
   const geocoder = createGeocoder(config, fetchImpl);
@@ -95,14 +97,23 @@ export function createApp(config, fetchImpl = fetch) {
     if (!fromText || !toText) return json(res, 400, { error: 'from_and_to_required' }, cors);
     const from = await resolve(fromText, lang, res, cors, 'from');
     if (!from) return;
+    const viaTexts = params.getAll('via').filter(Boolean);
+    if (viaTexts.length > MAX_VIA) return json(res, 400, { error: 'too_many_via', max: MAX_VIA }, cors);
+    const via = [];
+    for (const [i, text] of viaTexts.entries()) {
+      const point = await resolve(text, lang, res, cors, `via[${i}]`);
+      if (!point) return;
+      via.push(point);
+    }
     const to = await resolve(toText, lang, res, cors, 'to');
     if (!to) return;
+    const optimized = params.get('optimize') === 'true' || params.get('optimize') === '1';
     let upstream;
     try {
-      upstream = await fetchImpl(`${config.valhallaUrl}/route`, {
+      upstream = await fetchImpl(`${config.valhallaUrl}/${optimized ? 'optimized_route' : 'route'}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(buildValhallaRequest({ from, to, mode, lang })),
+        body: JSON.stringify(buildValhallaRequest({ from, via, to, mode, lang })),
       });
     } catch {
       return json(res, 502, { error: 'routing_unavailable' }, cors);
@@ -112,7 +123,7 @@ export function createApp(config, fetchImpl = fetch) {
       return json(res, 404, { error: 'no_route', message: detail.error ?? 'no route found' }, cors);
     }
     if (!upstream.ok) return json(res, 502, { error: 'routing_unavailable' }, cors);
-    return json(res, 200, normalizeRoute(await upstream.json(), { from, to, mode }), cors);
+    return json(res, 200, normalizeRoute(await upstream.json(), { from, via, to, mode, optimized }), cors);
   }
 
   return createServer(async (req, res) => {

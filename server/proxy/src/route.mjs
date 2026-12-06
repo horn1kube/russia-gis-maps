@@ -13,12 +13,9 @@ export function parseCoordinate(text) {
   return { lat, lon };
 }
 
-export function buildValhallaRequest({ from, to, mode, lang }) {
+export function buildValhallaRequest({ from, via = [], to, mode, lang }) {
   return {
-    locations: [
-      { lat: from.lat, lon: from.lon },
-      { lat: to.lat, lon: to.lon },
-    ],
+    locations: [from, ...via, to].map((p) => ({ lat: p.lat, lon: p.lon })),
     costing: MODES[mode],
     language: LANGUAGES[lang] ?? lang,
     units: 'kilometers',
@@ -27,8 +24,11 @@ export function buildValhallaRequest({ from, to, mode, lang }) {
 }
 
 /** Converts a Valhalla route response to the engine-independent Rufreegis format. */
-export function normalizeRoute(valhalla, { from, to, mode }) {
+export function normalizeRoute(valhalla, { from, via = [], to, mode, optimized = false }) {
   const trip = valhalla.trip;
+  // optimized_route reports where each input location ended up: locations[k].original_index
+  const order = optimized ? trip.locations.slice(1, -1).map((l) => l.original_index - 1) : via.map((_, i) => i);
+  const orderedVia = order.map((i) => via[i]);
   const legs = trip.legs;
   const coordinates = legs.flatMap((leg, i) => {
     const points = decodePolyline(leg.shape);
@@ -54,11 +54,14 @@ export function normalizeRoute(valhalla, { from, to, mode }) {
   return {
     mode,
     from,
+    via: orderedVia,
+    order,
     to,
     distance: Math.round(s.length * 1000),
     duration: Math.round(s.time),
     bbox: [s.min_lon, s.min_lat, s.max_lon, s.max_lat],
     geometry: { type: 'LineString', coordinates },
+    legs: legs.map((leg) => ({ distance: Math.round(leg.summary.length * 1000), duration: Math.round(leg.summary.time) })),
     steps,
   };
 }

@@ -1,6 +1,6 @@
 {
   "name": "@rufreegis/map",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Free embeddable map: OpenMapTiles vector tiles, street names, house numbers, entrances, routing and address search.",
   "license": "Apache-2.0",
   "keywords": [

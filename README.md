@@ -50,6 +50,15 @@ Modes: `auto`, `pedestrian`, `bicycle`. Points are `[lon, lat]` or an address st
 ```js
 await map.route('Московский проспект 168', 'Заставская улица 33');
 const places = await map.geocode('Московский 168');   // [{ label, lat, lon, ... }]
+// several stops: from -> via... -> to
+await map.route('Заставская 33', 'Московский 168', { via: ['Лиговский 50', [30.33, 59.9]] });
+
+// marker per stop: colour, icon, size (built-in names: box, home, store, flag, person, car, bike, star, pin)
+await map.route(from, to, {
+  via: [stop1],
+  markers: [{ icon: 'store', color: '#f08c00' }, { icon: 'box', color: '#7048e8' }, { icon: 'home', color: '#0ca678' }],
+});
+map.addMarker([30.32, 59.88], { icon: '🚚', color: '#495057', size: 34, draggable: true, popup: 'Courier 7' });
 const here = await map.reverse([30.32, 59.88]);       // nearest address
 ```
 

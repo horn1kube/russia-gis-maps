@@ -1,22 +1,17 @@
 <!doctype html>
 <html lang="ru">
 <head><meta charset="utf-8"><title>Rufreegis demo</title>
-<style>
-  html,body,#map{margin:0;height:100%;overflow:hidden}
-  #panel{position:absolute;top:10px;left:10px;width:300px;background:#fff;padding:10px;border-radius:8px;box-shadow:0 1px 6px #0004;font:13px system-ui}
-  #panel input{width:100%;box-sizing:border-box;padding:6px;margin-bottom:6px;border:1px solid #ccc;border-radius:4px}
-  #panel .row{display:flex;gap:6px;align-items:center}
-  #info{margin-top:6px;color:#333}
-</style></head>
+<link rel="stylesheet" href="/ui.css"></head>
 <body>
 <div id="map"></div>
 <div id="panel">
-  <input id="from" list="suggest" placeholder="Откуда: адрес или клик по карте" autocomplete="off">
-  <input id="to" list="suggest" placeholder="Куда: адрес или клик по карте" autocomplete="off">
+  <div id="stops"></div>
   <datalist id="suggest"></datalist>
-  <div class="row">
+  <button id="add" class="btn-dashed">+ Остановка</button>
+  <div class="row end">
     <select id="mode"><option value="auto">Авто</option><option value="pedestrian">Пешком</option><option value="bicycle">Вело</option></select>
-    <button id="go">Маршрут</button> <button id="reset">Сброс</button>
+    <button id="go" class="btn-primary grow">Маршрут</button>
+    <button id="reset" class="btn-ghost">Сброс</button>
   </div>
   <div id="info"></div>
 </div>
@@ -34,14 +29,59 @@
   window.rufreegis = map;
   const $ = (id) => document.getElementById(id);
   const info = $('info');
-  let markers = [];
-  let clicks = 0;
-  const reset = () => { markers.forEach((m) => m.remove()); markers = []; clicks = 0; map.clearRoute(); $('from').value = $('to').value = ''; info.textContent = ''; };
+  const TYPES = {
+    point: { name: 'Точка' },
+    warehouse: { name: 'Склад', icon: 'store', color: '#f08c00' },
+    order: { name: 'Заказ', icon: 'box', color: '#7048e8' },
+    home: { name: 'Адрес клиента', icon: 'home', color: '#0ca678' },
+    courier: { name: 'Курьер', icon: '🚚', color: '#495057' },
+  };
+  const COLORS = { start: '#2f9e44', via: '#1c7ed6', end: '#e03131' };
+  /** stops: [{ text, pos, type }]; pos is [lon, lat] when the point was picked on the map */
+  let stops = [];
+  let preview = [];
+
+  const kind = (i) => (i === 0 ? 'start' : i === stops.length - 1 ? 'end' : 'via');
+  const letter = (i) => (i === 0 ? 'A' : i === stops.length - 1 ? 'B' : String(i));
+
+  const style = (s, i) => {
+    const t = TYPES[s.type];
+    return t.icon ? { icon: t.icon, color: t.color, label: letter(i) } : {};
+  };
+
+  const drawPreview = () => {
+    preview.forEach((m) => m.remove());
+    preview = [];
+    stops.forEach((s, i) => { if (s.pos) preview.push(map.addMarker(s.pos, { label: letter(i), color: COLORS[kind(i)], ...style(s, i) })); });
+  };
+
+  const render = () => {
+    const box = $('stops');
+    box.replaceChildren(...stops.map((s, i) => {
+      const row = Object.assign(document.createElement('div'), { className: 'row stop' });
+      const tag = Object.assign(document.createElement('span'), { className: 'tag', textContent: letter(i) });
+      tag.style.background = TYPES[s.type].color ?? COLORS[kind(i)];
+      const input = Object.assign(document.createElement('input'), { value: s.text, placeholder: i === 0 ? 'Откуда (адрес или клик)' : i === stops.length - 1 ? 'Куда (адрес или клик)' : 'Остановка', autocomplete: 'off' });
+      input.setAttribute('list', 'suggest');
+      input.addEventListener('input', () => { s.text = input.value; s.pos = null; suggest(input.value.trim()); });
+      const type = document.createElement('select');
+      type.title = 'Тип точки';
+      for (const [key, t] of Object.entries(TYPES)) type.append(Object.assign(document.createElement('option'), { value: key, textContent: t.name, selected: key === s.type }));
+      type.addEventListener('change', () => { s.type = type.value; render(); });
+      row.append(tag, input, type);
+      if (stops.length > 2) {
+        const del = Object.assign(document.createElement('button'), { textContent: '×', title: 'Убрать', className: 'btn-icon' });
+        del.addEventListener('click', () => { stops.splice(i, 1); render(); });
+        row.append(del);
+      }
+      return row;
+    }));
+    drawPreview();
+  };
 
   let timer;
-  const suggest = (input) => input.addEventListener('input', () => {
+  const suggest = (q) => {
     clearTimeout(timer);
-    const q = input.value.trim();
     if (q.length < 3) return;
     timer = setTimeout(async () => {
       try {
@@ -49,34 +89,45 @@
         $('suggest').replaceChildren(...places.map((p) => Object.assign(document.createElement('option'), { value: p.label })));
       } catch { /* geocoder offline */ }
     }, 250);
-  });
-  suggest($('from'));
-  suggest($('to'));
+  };
 
+  const reset = () => { stops = [{ text: '', pos: null, type: 'point' }, { text: '', pos: null, type: 'point' }]; map.clearRoute(); info.textContent = ''; render(); };
+
+  const point = (s) => s.pos ?? s.text.trim();
   const build = async () => {
+    const filled = stops.filter((s) => s.text.trim() || s.pos);
+    if (filled.length < 2) { info.textContent = 'Нужно минимум две точки'; return; }
     info.textContent = '…';
     try {
-      const r = await map.route($('from').value.trim(), $('to').value.trim(), { mode: $('mode').value });
-      markers.forEach((m) => m.remove());
-      markers = [map.addMarker([r.from.lon, r.from.lat], { color: '#2f9e44', popup: r.from.label }), map.addMarker([r.to.lon, r.to.lat], { color: '#e03131', popup: r.to.label })];
+      const pts = filled.map(point);
+      const styles = filled.map((s) => style(s, stops.indexOf(s)));
+      const r = await map.route(pts[0], pts[pts.length - 1], { via: pts.slice(1, -1), mode: $('mode').value, markers: styles });
+      preview.forEach((m) => m.remove());
+      preview = [];
       info.textContent = (r.distance / 1000).toFixed(2) + ' км, ' + Math.round(r.duration / 60) + ' мин';
     } catch (e) {
       info.textContent = e.code === 'address_ambiguous' ? 'Адрес неоднозначен: ' + e.candidates.map((c) => c.label).join(' | ') : 'Ошибка: ' + (e.code || e.message);
     }
   };
+
+  $('add').addEventListener('click', () => { stops.splice(stops.length - 1, 0, { text: '', pos: null, type: 'point' }); render(); });
   $('go').addEventListener('click', build);
   $('reset').addEventListener('click', reset);
 
   map.on('click', async (p) => {
-    if (clicks >= 2) reset();
-    const field = $(clicks === 0 ? 'from' : 'to');
-    clicks += 1;
-    markers.push(map.addMarker(p, { color: clicks === 1 ? '#2f9e44' : '#e03131' }));
-    let place = null;
-    try { place = await map.reverse(p); } catch { /* geocoder offline */ }
-    field.value = place ? place.label : p[1].toFixed(5) + ',' + p[0].toFixed(5);
-    if (clicks === 2) build();
+    let slot = stops.find((s) => !s.text.trim() && !s.pos);
+    if (!slot) { slot = { text: '', pos: null, type: 'point' }; stops.push(slot); }
+    slot.pos = p;
+    slot.text = p[1].toFixed(5) + ',' + p[0].toFixed(5);
+    render();
+    try {
+      const place = await map.reverse(p);
+      if (place && slot.pos === p) { slot.text = place.label; render(); }
+    } catch { /* geocoder offline */ }
+    if (stops.every((s) => s.text.trim() || s.pos)) build();
   });
+
+  reset();
 </script>
 </body>
 </html>

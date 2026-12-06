@@ -47,6 +47,7 @@ paths:
       parameters:
         - { name: from, in: query, required: true, schema: { type: string, example: '59.8795,30.3195' }, description: 'lat,lon or an address, e.g. Заставская улица 33' }
         - { name: to, in: query, required: true, schema: { type: string, example: '59.8850,30.3300' } }
+        - { name: via, in: query, required: false, schema: { type: array, items: { type: string }, maxItems: 8 }, style: form, explode: true, description: 'Intermediate stops in order (lat,lon or address). Repeat the parameter: via=...&via=...' }
         - { name: mode, in: query, schema: { type: string, enum: [auto, pedestrian, bicycle], default: auto } }
         - { name: lang, in: query, schema: { type: string, default: ru }, description: Instruction language (ru, en, ...) }
       responses:
@@ -92,6 +93,7 @@ components:
       properties:
         mode: { type: string }
         from: { $ref: '#/components/schemas/Point' }
+        via: { type: array, items: { $ref: '#/components/schemas/Point' } }
         to: { $ref: '#/components/schemas/Point' }
         distance: { type: integer, description: meters }
         duration: { type: integer, description: seconds }

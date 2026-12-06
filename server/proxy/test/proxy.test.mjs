@@ -29,6 +29,7 @@ const valhallaReply = {
   trip: {
     summary: { length: 1.234, time: 300, min_lat: 59.88, min_lon: 30.31, max_lat: 59.89, max_lon: 30.33 },
     legs: [{
+      summary: { length: 1.234, time: 300 },
       shape: encode([[30.31, 59.88], [30.32, 59.885], [30.33, 59.89]]),
       maneuvers: [
         { instruction: 'Двигайтесь на север.', length: 0.6, time: 150, type: 1, street_names: ['Московский проспект'], begin_shape_index: 0 },
@@ -73,6 +74,32 @@ test('route returns normalised response', async () => {
     assert.equal(body.geometry.coordinates.length, 3);
     assert.deepEqual(body.steps[1].location, [30.33, 59.89]);
     assert.equal(body.steps[0].street, 'Московский проспект');
+  });
+});
+
+test('route passes via points to valhalla in order', async () => {
+  let sent;
+  const fetchImpl = async (url, init) => { sent = JSON.parse(init.body); return new Response(JSON.stringify(valhallaReply), { status: 200 }); };
+  await withServer(fetchImpl, {}, async (base) => {
+    const res = await fetch(`${base}/route?from=59.1,30.1&via=59.2,30.2&via=59.3,30.3&to=59.4,30.4`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(sent.locations.map((l) => l.lat), [59.1, 59.2, 59.3, 59.4]);
+    assert.equal((await res.json()).via.length, 2);
+    const many = Array.from({ length: 19 }, () => 'via=59.2,30.2').join('&');
+    assert.equal((await fetch(`${base}/route?from=59.1,30.1&${many}&to=59.4,30.4`)).status, 400);
+  });
+});
+
+test('optimize uses optimized_route and returns via in visiting order', async () => {
+  let url;
+  const reply = { trip: { ...valhallaReply.trip, locations: [{ original_index: 0 }, { original_index: 2 }, { original_index: 1 }, { original_index: 3 }] } };
+  const fetchImpl = async (u) => { url = u; return new Response(JSON.stringify(reply), { status: 200 }); };
+  await withServer(fetchImpl, {}, async (base) => {
+    const body = await (await fetch(`${base}/route?from=59.1,30.1&via=59.2,30.2&via=59.3,30.3&to=59.4,30.4&optimize=true`)).json();
+    assert.match(url, /optimized_route$/);
+    assert.deepEqual(body.order, [1, 0]);
+    assert.equal(body.via[0].lat, 59.3);
+    assert.deepEqual(body.legs, [{ distance: 1234, duration: 300 }]);
   });
 });
 

@@ -2,7 +2,7 @@
 
 Free, self-hostable map for the web: vector tiles (OpenMapTiles schema), street names, house numbers, routing and address search. Embeds into any site with one `<script>` and one `<div>`.
 
-> Status: early. Done: entrances layer, tiles pipeline, style with street names / house numbers / POI, JS SDK, demo. Planned: routing (Valhalla), search (Photon), API proxy. Russian version: [README.ru.md](README.ru.md).
+> Status: early (0.1). Done: tiles, entrances layer, style, JS SDK, routing (Valhalla), address search (Photon), API proxy, CI. Russian version: [README.ru.md](README.ru.md).
 
 ## Quick start
 
@@ -66,6 +66,13 @@ Search runs on [Photon](https://github.com/komoot/photon) with a prebuilt index.
 | `server/` | Valhalla routing proxy (Node, no dependencies) |
 | `sdk/` | `@rufreegis/map` (MapLibre GL JS) |
 | `demo/` | example page |
+
+## Documentation
+
+- [Geocoding and address search](docs/geocoding.md)
+- [Adding a region](docs/regions.md)
+- [Self-hosting](docs/self-hosting.md)
+- [API (OpenAPI)](docs/openapi.yaml)
 
 ## Licenses and attribution
 

@@ -1,0 +1,37 @@
+name: Integration (routing on a tiny region)
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  routing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Monaco extract
+        run: |
+          mkdir -p data/valhalla
+          curl -fL https://download.geofabrik.de/europe/monaco-latest.osm.pbf -o data/valhalla/region.osm.pbf
+      - name: Start Valhalla and the proxy (search is not part of this test)
+        run: docker compose up -d --build --no-deps valhalla proxy
+      - name: Wait for the routing graph
+        run: |
+          for i in $(seq 1 90); do
+            if curl -sf http://localhost:8002/status >/dev/null; then exit 0; fi
+            sleep 10
+          done
+          docker compose logs valhalla | tail -50
+          exit 1
+      - name: Route request returns a path
+        run: |
+          curl -sf http://localhost:8090/health
+          curl -sf "http://localhost:8090/route?from=43.7384,7.4246&to=43.7310,7.4197&mode=pedestrian" | tee route.json
+          node -e "const r=require('./route.json'); if(!(r.distance>0 && r.geometry.coordinates.length>1 && r.steps.length>0)) { console.error('bad route'); process.exit(1) }"
+      - name: Out-of-region point is a clean 404
+        run: test "$(curl -s -o /dev/null -w '%{http_code}' 'http://localhost:8090/route?from=43.7384,7.4246&to=10,10')" = "404"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs

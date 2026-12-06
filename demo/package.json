@@ -2,7 +2,15 @@
   "name": "@rufreegis/demo",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build" },
-  "dependencies": { "@rufreegis/map": "*" },
-  "devDependencies": { "vite": "^6.0.0" }
+  "scripts": {
+    "predev": "node scripts/copy-iife.mjs",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@rufreegis/map": "*"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
 }

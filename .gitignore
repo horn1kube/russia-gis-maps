@@ -8,3 +8,6 @@ data/
 demo/public/tiles/
 demo/public/glyphs/
 demo/public/sprite/
+sdk/assets/
+sdk/README.md
+demo/public/rufreegis.iife.js

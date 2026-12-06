@@ -2,10 +2,15 @@
   "name": "rufreegis",
   "private": true,
   "license": "Apache-2.0",
-  "workspaces": ["style", "sdk", "demo"],
+  "workspaces": [
+    "style",
+    "sdk",
+    "demo"
+  ],
   "scripts": {
     "build": "npm run build -w style && npm run build -w sdk",
-    "dev": "npm run dev -w demo",
-    "test": "npm run test -w style"
+    "test": "npm test -w style && npm test --prefix server/proxy",
+    "validate": "node style/scripts/validate.mjs",
+    "dev": "npm run dev -w demo"
   }
 }

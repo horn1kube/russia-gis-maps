@@ -11,10 +11,10 @@ export interface MapOptions {
   zoom?: number;
   /** URL of the PMTiles archive (or TileJSON). Plain .pmtiles URLs are wrapped automatically. */
   tiles: string;
-  /** Base URL of the glyph PBFs: `.../{fontstack}/{range}.pbf`. */
-  glyphs: string;
+  /** Glyph PBF URL template `.../{fontstack}/{range}.pbf`. Defaults to the copy shipped on jsDelivr. */
+  glyphs?: string;
   /** Base URL of the POI sprite (without .png/.json), e.g. `/sprite/sprite`. */
-  sprite?: string;
+  sprite?: string; // defaults to the copy shipped on jsDelivr
   /** URL of the entrances PMTiles archive built by `tiles/build.sh`. Optional. */
   entrances?: string;
   /** Base URL of the Rufreegis proxy (e.g. `http://localhost:8080`). Needed for `route()`. */
@@ -67,6 +67,13 @@ export interface MarkerOptions {
   popup?: string;
 }
 
+// Plain <script> build: assets sit next to dist/ (works for jsDelivr and for self-hosted copies).
+// ES build used through a bundler: fall back to the copy published on jsDelivr.
+const scriptSrc = typeof document === 'undefined' ? undefined : (document.currentScript as HTMLScriptElement | null)?.src;
+const CDN = scriptSrc
+  ? new URL('../assets', scriptSrc).href
+  : `https://cdn.jsdelivr.net/npm/@rufreegis/map@${__VERSION__}/assets`;
+
 let protocolAdded = false;
 
 function injectCss(): void {
@@ -108,8 +115,8 @@ export class RufreegisMap {
   private style(lang: string) {
     const url = this.opts.tiles;
     const tilesUrl = url.endsWith('.pmtiles') ? `pmtiles://${new URL(url, location.href).href}` : url;
-    const spriteUrl = this.opts.sprite ? new URL(this.opts.sprite, location.href).href : undefined;
-    return buildStyle({ tilesUrl, glyphsUrl: this.opts.glyphs, spriteUrl, entrancesUrl: this.entrancesUrl(), lang }) as maplibregl.StyleSpecification;
+    const spriteUrl = new URL(this.opts.sprite ?? `${CDN}/sprite/sprite`, location.href).href;
+    return buildStyle({ tilesUrl, glyphsUrl: this.opts.glyphs ?? `${CDN}/glyphs/{fontstack}/{range}.pbf`, spriteUrl, entrancesUrl: this.entrancesUrl(), lang }) as maplibregl.StyleSpecification;
   }
 
   setLang(lang: string): void {

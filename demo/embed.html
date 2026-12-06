@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Rufreegis: embed without a bundler</title>
+  <style>html,body,#map{margin:0;height:100%}</style>
+</head>
+<body>
+  <div id="map"></div>
+  <!-- In production: https://cdn.jsdelivr.net/npm/@rufreegis/map@0.1/dist/rufreegis.iife.js -->
+  <script src="/rufreegis.iife.js"></script>
+  <script>
+    const map = new Rufreegis.RufreegisMap({
+      container: 'map',
+      tiles: '/tiles/region.pmtiles',
+      // glyphs and sprite are optional: by default they are loaded from ../assets next to the script (or jsDelivr).
+      glyphs: '/glyphs/{fontstack}/{range}.pbf',
+      sprite: '/sprite/sprite',
+      center: [30.32, 59.88],
+      zoom: 16,
+    });
+    map.addMarker([30.32, 59.88], { popup: 'Hello' });
+  </script>
+</body>
+</html>

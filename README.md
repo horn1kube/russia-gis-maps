@@ -33,11 +33,19 @@ map.addMarker([30.32, 59.88], { popup: 'Hello' });
 
 ## Routing
 
-Routing runs on Valhalla behind a small proxy (, API in [docs/openapi.yaml](docs/openapi.yaml)).
+Routing runs on Valhalla behind a small proxy (`server/proxy`, API in [docs/openapi.yaml](docs/openapi.yaml)).
 
-\\n
-\\n
-Modes: , , . Points are [lon, lat]. Addresses in / come with the geocoder.
+```bash
+mkdir -p data/valhalla && cp region.osm.pbf data/valhalla/   # the graph is built on first start
+docker compose up
+```
+
+```js
+const map = new RufreegisMap({ /* ... */ api: 'http://localhost:8080' });
+const route = await map.route([30.3195, 59.8795], [30.33, 59.89], { mode: 'pedestrian' });
+```
+
+Modes: `auto`, `pedestrian`, `bicycle`. Points are `[lon, lat]`. Addresses in `from`/`to` come with the geocoder.
 
 ## Layout
 

@@ -6,3 +6,4 @@ data/
 !glyphs/**/*.pbf
 .env
 demo/public/tiles/
+demo/public/glyphs/

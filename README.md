@@ -2,7 +2,7 @@
 
 Free, self-hostable map for the web: vector tiles (OpenMapTiles schema), street names, house numbers, routing and address search. Embeds into any site with one `<script>` and one `<div>`.
 
-> Status: early. Done: tiles pipeline, style with street names / house numbers / POI, JS SDK, demo. Planned: entrances layer, routing (Valhalla), search (Photon), API proxy. Russian version: [README.ru.md](README.ru.md).
+> Status: early. Done: entrances layer, tiles pipeline, style with street names / house numbers / POI, JS SDK, demo. Planned: routing (Valhalla), search (Photon), API proxy. Russian version: [README.ru.md](README.ru.md).
 
 ## Quick start
 
@@ -21,6 +21,7 @@ import { RufreegisMap } from '@rufreegis/map';
 const map = new RufreegisMap({
   container: 'map',
   tiles: '/tiles/region.pmtiles',
+  entrances: '/tiles/entrances.pmtiles', // optional: entrance numbers and flat ranges
   glyphs: '/glyphs/{fontstack}/{range}.pbf',
   sprite: '/sprite/sprite',
   center: [30.32, 59.88],

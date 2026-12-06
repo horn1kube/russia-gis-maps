@@ -1,5 +1,5 @@
 import maplibregl from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
+import maplibreCss from 'maplibre-gl/dist/maplibre-gl.css?inline';
 import { Protocol } from 'pmtiles';
 import { buildStyle } from '@rufreegis/style';
 
@@ -26,12 +26,21 @@ export interface MarkerOptions {
 
 let protocolAdded = false;
 
+function injectCss(): void {
+  if (document.getElementById('rufreegis-css')) return;
+  const style = document.createElement('style');
+  style.id = 'rufreegis-css';
+  style.textContent = maplibreCss;
+  document.head.appendChild(style);
+}
+
 export class RufreegisMap {
   readonly map: maplibregl.Map;
   private readonly opts: MapOptions;
 
   constructor(opts: MapOptions) {
     this.opts = opts;
+    injectCss();
     if (!protocolAdded) {
       maplibregl.addProtocol('pmtiles', new Protocol().tile);
       protocolAdded = true;

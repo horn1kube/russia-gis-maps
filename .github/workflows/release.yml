@@ -24,10 +24,13 @@ jobs:
       - run: npm test
       - name: Tag matches the package version
         run: test "v$(node -p "require('./sdk/package.json').version")" = "$GITHUB_REF_NAME"
-      - name: Publish to npm
-        run: npm publish -w @rufreegis/map --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Trusted publishing needs npm 11.5.1 or newer
+        run: |
+          npm --version
+          npm install -g npm@latest
+          npm --version
+      - name: Publish to npm (trusted publishing, no token)
+        run: npm publish -w @rufreegis/map --access public
       - name: GitHub release
         run: gh release create "$GITHUB_REF_NAME" --generate-notes sdk/dist/rufreegis.iife.js
         env:

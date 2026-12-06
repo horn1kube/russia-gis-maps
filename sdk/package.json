@@ -3,18 +3,44 @@
   "version": "0.1.0",
   "description": "Free embeddable map: OpenMapTiles vector tiles, street names, house numbers, entrances, routing and address search.",
   "license": "Apache-2.0",
-  "keywords": ["map", "maplibre", "openstreetmap", "openmaptiles", "routing", "geocoding", "pmtiles"],
+  "keywords": [
+    "map",
+    "maplibre",
+    "openstreetmap",
+    "openmaptiles",
+    "routing",
+    "geocoding",
+    "pmtiles"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/horn1kube/russia-gis-maps.git",
+    "directory": "sdk"
+  },
+  "homepage": "https://github.com/horn1kube/russia-gis-maps#readme",
+  "bugs": {
+    "url": "https://github.com/horn1kube/russia-gis-maps/issues"
+  },
   "type": "module",
   "main": "dist/rufreegis.js",
   "module": "dist/rufreegis.js",
   "types": "dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/rufreegis.js" },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/rufreegis.js"
+    },
     "./iife": "./dist/rufreegis.iife.js",
     "./assets/*": "./assets/*"
   },
-  "files": ["dist", "assets", "README.md"],
-  "publishConfig": { "access": "public" },
+  "files": [
+    "dist",
+    "assets",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "node scripts/copy-assets.mjs && vite build && tsc --emitDeclarationOnly --declaration --outDir dist"
   },

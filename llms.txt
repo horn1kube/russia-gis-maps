@@ -1,0 +1,27 @@
+# Rufreegis
+
+> Free, self-hostable web map: OpenStreetMap vector tiles (OpenMapTiles schema), street names, house numbers and building entrances, routing (Valhalla), address search (Photon), and a JS SDK. No API keys. Default region: Saint Petersburg and Leningrad Oblast.
+
+Agents: start with the skill. Coordinates are `lat,lon` in HTTP query strings and `[lon, lat]` in GeoJSON and the JS SDK.
+
+## Use the API
+
+- [Agent skill](https://raw.githubusercontent.com/horn1kube/russia-gis-maps/main/skills/rufreegis/SKILL.md): rules, recipes, error handling for geocoding, routing, multi-stop and optimized routes, embedding
+- [API reference](https://raw.githubusercontent.com/horn1kube/russia-gis-maps/main/skills/rufreegis/reference.md): endpoints, parameters, example responses
+- [OpenAPI spec](https://raw.githubusercontent.com/horn1kube/russia-gis-maps/main/docs/openapi.yaml): machine-readable contract
+
+## Embed and extend
+
+- [README](https://raw.githubusercontent.com/horn1kube/russia-gis-maps/main/README.md): quick start, SDK, markers, routing
+- [Geocoding](https://raw.githubusercontent.com/horn1kube/russia-gis-maps/main/docs/geocoding.md): how address search works
+- [npm package @rufreegis/map](https://www.npmjs.com/package/@rufreegis/map)
+
+## Run it
+
+- [Self-hosting](https://raw.githubusercontent.com/horn1kube/russia-gis-maps/main/docs/self-hosting.md)
+- [Adding a region](https://raw.githubusercontent.com/horn1kube/russia-gis-maps/main/docs/regions.md)
+
+## Optional
+
+- [Repository guide for coding agents](https://raw.githubusercontent.com/horn1kube/russia-gis-maps/main/AGENTS.md)
+- [README in Russian](https://raw.githubusercontent.com/horn1kube/russia-gis-maps/main/README.ru.md)

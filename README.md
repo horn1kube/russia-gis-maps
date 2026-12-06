@@ -64,6 +64,10 @@ const here = await map.reverse([30.32, 59.88]);       // nearest address
 
 Search runs on [Photon](https://github.com/komoot/photon) with a prebuilt index. Run `scripts/photon-setup.sh` once (downloads the jar and the Russia index, ~3.3 GB) before `docker compose up`.
 
+## For AI agents
+
+Agents can use the API without reading the code: [llms.txt](llms.txt), the skill in [skills/rufreegis](skills/rufreegis/SKILL.md) (copy the folder into `.claude/skills/` or your agent's skills directory), the [API reference](skills/rufreegis/reference.md) and [OpenAPI](docs/openapi.yaml). Working on the repository itself: [AGENTS.md](AGENTS.md).
+
 ## Layout
 
 | Dir | Purpose |

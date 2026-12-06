@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Rufreegis API
-  version: 0.1.0
+  version: 0.2.0
   description: Engine-independent routing API in front of Valhalla. Coordinates are WGS84, written as lat,lon in query strings and [lon, lat] inside GeoJSON.
 paths:
   /health:
@@ -47,7 +47,8 @@ paths:
       parameters:
         - { name: from, in: query, required: true, schema: { type: string, example: '59.8795,30.3195' }, description: 'lat,lon or an address, e.g. Заставская улица 33' }
         - { name: to, in: query, required: true, schema: { type: string, example: '59.8850,30.3300' } }
-        - { name: via, in: query, required: false, schema: { type: array, items: { type: string }, maxItems: 8 }, style: form, explode: true, description: 'Intermediate stops in order (lat,lon or address). Repeat the parameter: via=...&via=...' }
+        - { name: via, in: query, required: false, schema: { type: array, items: { type: string }, maxItems: 18 }, style: form, explode: true, description: 'Intermediate stops in order (lat,lon or address). Repeat the parameter: via=...&via=...' }
+        - { name: optimize, in: query, schema: { type: boolean, default: false }, description: 'Reorder the via stops for the shortest trip (from and to stay first and last). The visiting order comes back in order and via.' }
         - { name: mode, in: query, schema: { type: string, enum: [auto, pedestrian, bicycle], default: auto } }
         - { name: lang, in: query, schema: { type: string, default: ru }, description: Instruction language (ru, en, ...) }
       responses:
@@ -56,9 +57,8 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Route' }
-        '400': { description: Missing or invalid parameters }
-        '404': { description: No route found (for example a point outside the loaded region) }
-        '404': { description: 'Also address_not_found: the geocoder found nothing for from/to' }
+        '400': { description: 'Missing or invalid parameters: from_and_to_required, invalid_mode, too_many_via' }
+        '404': { description: 'no_route (for example a point outside the loaded region) or address_not_found (the geocoder found nothing for from, via or to; the body names the role)' }
         '422': { description: 'address_ambiguous: the same address exists in several places; candidates are returned' }
         '429': { description: Rate limit exceeded }
         '502': { description: Routing engine unavailable }
@@ -93,7 +93,9 @@ components:
       properties:
         mode: { type: string }
         from: { $ref: '#/components/schemas/Point' }
-        via: { type: array, items: { $ref: '#/components/schemas/Point' } }
+        via: { type: array, items: { $ref: '#/components/schemas/Point' }, description: Intermediate stops in visiting order }
+        order: { type: array, items: { type: integer }, description: 'For each entry of via, its index in the via list of the request' }
+        legs: { type: array, items: { type: object, properties: { distance: { type: integer, description: meters }, duration: { type: integer, description: seconds } } }, description: 'from to via[0], via[0] to via[1], ... via[n-1] to to' }
         to: { $ref: '#/components/schemas/Point' }
         distance: { type: integer, description: meters }
         duration: { type: integer, description: seconds }

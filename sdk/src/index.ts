@@ -1,0 +1,73 @@
+import maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { Protocol } from 'pmtiles';
+import { buildStyle } from '@rufreegis/style';
+
+export type LngLat = [number, number];
+
+export interface MapOptions {
+  container: string | HTMLElement;
+  center?: LngLat;
+  zoom?: number;
+  /** URL of the PMTiles archive (or TileJSON). Plain .pmtiles URLs are wrapped automatically. */
+  tiles: string;
+  /** Base URL of the glyph PBFs: `.../{fontstack}/{range}.pbf`. */
+  glyphs: string;
+  lang?: string;
+}
+
+export interface MarkerOptions {
+  color?: string;
+  label?: string;
+  popup?: string;
+}
+
+let protocolAdded = false;
+
+export class RufreegisMap {
+  readonly map: maplibregl.Map;
+  private readonly opts: MapOptions;
+
+  constructor(opts: MapOptions) {
+    this.opts = opts;
+    if (!protocolAdded) {
+      maplibregl.addProtocol('pmtiles', new Protocol().tile);
+      protocolAdded = true;
+    }
+    this.map = new maplibregl.Map({
+      container: opts.container,
+      style: this.style(opts.lang ?? 'ru'),
+      center: opts.center ?? [30.32, 59.88],
+      zoom: opts.zoom ?? 11,
+      attributionControl: false,
+    });
+    this.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    this.map.addControl(new maplibregl.AttributionControl({ compact: true }));
+  }
+
+  private style(lang: string) {
+    const url = this.opts.tiles;
+    const tilesUrl = url.endsWith('.pmtiles') ? `pmtiles://${new URL(url, location.href).href}` : url;
+    return buildStyle({ tilesUrl, glyphsUrl: this.opts.glyphs, lang }) as maplibregl.StyleSpecification;
+  }
+
+  setLang(lang: string): void {
+    this.map.setStyle(this.style(lang));
+  }
+
+  addMarker(position: LngLat, options: MarkerOptions = {}): maplibregl.Marker {
+    const marker = new maplibregl.Marker({ color: options.color ?? '#e03131' }).setLngLat(position).addTo(this.map);
+    if (options.popup) marker.setPopup(new maplibregl.Popup({ offset: 24 }).setText(options.popup));
+    return marker;
+  }
+
+  on(event: 'click', handler: (position: LngLat) => void): void {
+    this.map.on(event, (e) => handler([e.lngLat.lng, e.lngLat.lat]));
+  }
+
+  destroy(): void {
+    this.map.remove();
+  }
+}
+
+export { maplibregl };

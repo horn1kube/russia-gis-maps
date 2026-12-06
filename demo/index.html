@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>Rufreegis demo</title>
+<style>html,body,#map{margin:0;height:100%;overflow:hidden}</style></head>
+<body>
+<div id="map"></div>
+<script type="module">
+  import { RufreegisMap } from '@rufreegis/map';
+  const map = new RufreegisMap({
+    container: 'map',
+    tiles: '/tiles/region.pmtiles',
+    glyphs: '/glyphs/{fontstack}/{range}.pbf',
+    center: [30.32, 59.88], zoom: 16,
+  });
+  map.on('click', (p) => map.addMarker(p, { popup: p.map((v) => v.toFixed(5)).join(', ') }));
+</script>
+</body>
+</html>

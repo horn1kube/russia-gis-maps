@@ -1,0 +1,44 @@
+# Rufreegis
+
+Free, self-hostable map for the web: vector tiles (OpenMapTiles schema), street names, house numbers, routing and address search. Embeds into any site with one `<script>` and one `<div>`.
+
+> Status: early. Done: tiles pipeline, style with street names / house numbers / POI, JS SDK, demo. Planned: entrances layer, routing (Valhalla), search (Photon), API proxy. Russian version: [README.ru.md](README.ru.md).
+
+## Quick start
+
+```bash
+npm install
+tiles/build.sh region.osm.pbf 30.20,59.74,30.46,59.93 demo/public/tiles/region.pmtiles
+npm run build
+npm run dev          # demo at http://localhost:5173
+```
+
+## Embed
+
+```js
+import { RufreegisMap } from '@rufreegis/map';
+
+const map = new RufreegisMap({
+  container: 'map',
+  tiles: '/tiles/region.pmtiles',
+  glyphs: '/glyphs/{fontstack}/{range}.pbf',
+  center: [30.32, 59.88],
+  zoom: 16,
+  lang: 'ru',
+});
+map.addMarker([30.32, 59.88], { popup: 'Hello' });
+```
+
+## Layout
+
+| Dir | Purpose |
+|-----|---------|
+| `tiles/` | OSM extract → PMTiles (Planetiler) |
+| `style/` | map style builder, `lang` support |
+| `glyphs/` | Noto Sans glyph PBFs (SIL OFL) |
+| `sdk/` | `@rufreegis/map` (MapLibre GL JS) |
+| `demo/` | example page |
+
+## Licenses and attribution
+
+Code: Apache-2.0. Map data © OpenStreetMap contributors (ODbL); schema © OpenMapTiles (CC-BY 4.0). Attribution is built into the widget and must stay visible.

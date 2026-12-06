@@ -1,0 +1,8 @@
+node_modules
+dist
+data/
+*.pmtiles
+*.pbf
+!glyphs/**/*.pbf
+.env
+demo/public/tiles/

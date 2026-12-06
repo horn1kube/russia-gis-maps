@@ -21,7 +21,7 @@ services:
     depends_on:
       - valhalla
     ports:
-      - "8080:8080"
+      - "${PROXY_PORT:-8090}:8080"
     environment:
       VALHALLA_URL: http://valhalla:8002
       CORS_ORIGINS: "${CORS_ORIGINS:-*}"

@@ -41,7 +41,7 @@ docker compose up
 ```
 
 ```js
-const map = new RufreegisMap({ /* ... */ api: 'http://localhost:8080' });
+const map = new RufreegisMap({ /* ... */ api: 'http://localhost:8090' });
 const route = await map.route([30.3195, 59.8795], [30.33, 59.89], { mode: 'pedestrian' });
 ```
 

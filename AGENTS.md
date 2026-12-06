@@ -28,4 +28,4 @@ docker compose up   # Valhalla, Photon, proxy (needs data, see docs/self-hosting
 - Keep query points as `lat,lon` and GeoJSON/SDK points as `[lon, lat]`.
 - Tiles, routing graph and search index must cover the same region (`docs/regions.md`).
 - The proxy has no dependencies on purpose; do not add any without a strong reason.
-- Releases: bump `sdk/package.json` version, tag `vX.Y.Z`, push the tag. CI publishes to npm with Trusted Publishing; the tag must match the version.
+- Releases: bump `sdk/package.json` version, tag `vX.Y.Z`, push the tag. CI publishes to npm with Trusted Publishing; the tag must match the version. Keep `version` in `.claude-plugin/plugin.json` in step.

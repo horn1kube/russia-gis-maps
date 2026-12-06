@@ -8,6 +8,13 @@
 
 ## Для AI-агентов
 
+Установить навык одной командой:
+
+```bash
+npx skills add horn1kube/russia-gis-maps          # любой агент, который поддерживает skills CLI
+claude plugin marketplace add horn1kube/russia-gis-maps && claude plugin install rufreegis@rufreegis   # Claude Code
+```
+
 Агенты могут пользоваться API, не читая код: [llms.txt](llms.txt), навык в [skills/rufreegis](skills/rufreegis/SKILL.md) (скопируйте папку в `.claude/skills/` или в каталог навыков вашего агента), [справочник API](skills/rufreegis/reference.md) и [OpenAPI](docs/openapi.yaml). Для работы над самим репозиторием: [AGENTS.md](AGENTS.md).
 
 ## Документация

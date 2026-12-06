@@ -1,0 +1,11 @@
+{
+  "name": "rufreegis",
+  "owner": { "name": "horn1kube" },
+  "plugins": [
+    {
+      "name": "rufreegis",
+      "source": "./",
+      "description": "Use the Rufreegis map API: geocoding, routing, multi-stop and optimized routes, map embedding."
+    }
+  ]
+}

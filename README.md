@@ -66,6 +66,13 @@ Search runs on [Photon](https://github.com/komoot/photon) with a prebuilt index.
 
 ## For AI agents
 
+Install the skill with one command:
+
+```bash
+npx skills add horn1kube/russia-gis-maps          # any agent supported by the skills CLI
+claude plugin marketplace add horn1kube/russia-gis-maps && claude plugin install rufreegis@rufreegis   # Claude Code
+```
+
 Agents can use the API without reading the code: [llms.txt](llms.txt), the skill in [skills/rufreegis](skills/rufreegis/SKILL.md) (copy the folder into `.claude/skills/` or your agent's skills directory), the [API reference](skills/rufreegis/reference.md) and [OpenAPI](docs/openapi.yaml). Working on the repository itself: [AGENTS.md](AGENTS.md).
 
 ## Layout

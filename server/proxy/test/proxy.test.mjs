@@ -146,3 +146,10 @@ test('reverse geocoding and geocoder outage', async () => {
     assert.equal((await fetch(`${base}/geocode?q=abc`)).status, 502);
   });
 });
+
+test('dedupe collapses shops at one address and prefers the building', async () => {
+  const { dedupe } = await import('../src/geocoder.mjs');
+  const place = (type, lat) => ({ label: 'Улица, 1, Город', lat, lon: 30, type });
+  const result = dedupe([place('mobile_phone', 59.0), place('apartments', 59.00001), place('house', 59.5)]);
+  assert.deepEqual(result.map((p) => p.type), ['apartments', 'house']);
+});

@@ -9,6 +9,7 @@ const style = buildStyle({
   tilesUrl: 'pmtiles://./tiles/region.pmtiles',
   glyphsUrl: './glyphs/{fontstack}/{range}.pbf',
   spriteUrl: './sprite/sprite',
+  entrancesUrl: 'pmtiles://./tiles/entrances.pmtiles',
 });
 writeFileSync(new URL('style.json', dist), JSON.stringify(style, null, 2));
 const count = buildSprite(new URL('sprite/', root));

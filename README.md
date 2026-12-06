@@ -8,7 +8,7 @@ Free, self-hostable map for the web: vector tiles (OpenMapTiles schema), street 
 
 ```bash
 npm install
-tiles/build.sh region.osm.pbf 30.20,59.74,30.46,59.93 demo/public/tiles/region.pmtiles
+tiles/build.sh region.osm.pbf 30.20,59.74,30.46,59.93 demo/public/tiles   # region.pmtiles + entrances.pmtiles
 npm run build
 npm run dev          # demo at http://localhost:5180
 ```
@@ -34,7 +34,7 @@ map.addMarker([30.32, 59.88], { popup: 'Hello' });
 
 | Dir | Purpose |
 |-----|---------|
-| `tiles/` | OSM extract → PMTiles (Planetiler) |
+| `tiles/` | OSM extract → PMTiles (Planetiler): base map + entrances layer (`entrances.yml`) |
 | `style/` | map style builder, `lang` support |
 | `glyphs/` | Noto Sans glyph PBFs (SIL OFL) |
 | `sprite/` | POI icon sprite generated from Maki (CC0) by `npm run build -w style` |

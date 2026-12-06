@@ -15,6 +15,8 @@ export interface MapOptions {
   glyphs: string;
   /** Base URL of the POI sprite (without .png/.json), e.g. `/sprite/sprite`. */
   sprite?: string;
+  /** URL of the entrances PMTiles archive built by `tiles/build.sh`. Optional. */
+  entrances?: string;
   lang?: string;
 }
 
@@ -56,11 +58,17 @@ export class RufreegisMap {
     this.map.addControl(new maplibregl.AttributionControl({ compact: true }));
   }
 
+  private entrancesUrl(): string | undefined {
+    const url = this.opts.entrances;
+    if (!url) return undefined;
+    return `pmtiles://${new URL(url, location.href).href}`;
+  }
+
   private style(lang: string) {
     const url = this.opts.tiles;
     const tilesUrl = url.endsWith('.pmtiles') ? `pmtiles://${new URL(url, location.href).href}` : url;
     const spriteUrl = this.opts.sprite ? new URL(this.opts.sprite, location.href).href : undefined;
-    return buildStyle({ tilesUrl, glyphsUrl: this.opts.glyphs, spriteUrl, lang }) as maplibregl.StyleSpecification;
+    return buildStyle({ tilesUrl, glyphsUrl: this.opts.glyphs, spriteUrl, entrancesUrl: this.entrancesUrl(), lang }) as maplibregl.StyleSpecification;
   }
 
   setLang(lang: string): void {

@@ -1,0 +1,32 @@
+schema_name: Rufreegis entrances
+schema_description: Building entrances (OSM entrance=*) with entrance number, flat range and house number
+attribution: <a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap contributors</a>
+version: 0.1.0
+args:
+  pbf:
+    description: Path to the OSM extract (.osm.pbf)
+    default: data/region.osm.pbf
+sources:
+  osm:
+    type: osm
+    local_path: '${ args.pbf }'
+layers:
+  - id: entrance
+    features:
+      - source: osm
+        geometry: point
+        min_zoom: 13
+        include_when:
+          entrance: __any__
+        exclude_when:
+          entrance: [no, subway_entrance]
+        attributes:
+          - { key: entrance, tag_value: entrance }
+          - { key: ref, tag_value: ref }
+          - { key: flats, tag_value: addr:flats }
+          - { key: housenumber, tag_value: addr:housenumber }
+          - { key: street, tag_value: addr:street }
+          - { key: door, tag_value: door }
+          - { key: access, tag_value: access }
+          - { key: level, tag_value: level }
+          - { key: name, tag_value: name }

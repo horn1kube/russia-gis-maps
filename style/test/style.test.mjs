@@ -44,3 +44,11 @@ test('poi icon expression has unique branch labels', async () => {
   }
   void walk; void labels;
 });
+
+test('entrance layers appear only when an entrances source is given', () => {
+  assert.ok(!style.layers.some((l) => l.id.startsWith('entrance')));
+  const withEntrances = buildStyle({ tilesUrl: 'pmtiles://x', glyphsUrl: 'g', entrancesUrl: 'pmtiles://e', lang: 'ru' });
+  const ids = withEntrances.layers.map((l) => l.id);
+  assert.deepEqual(ids.filter((i) => i.startsWith('entrance')), ['entrance-dot', 'entrance-ref', 'entrance-flats']);
+  assert.ok(withEntrances.sources.entrances);
+});

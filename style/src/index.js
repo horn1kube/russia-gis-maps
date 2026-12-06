@@ -61,7 +61,7 @@ const poiLayers = (name, hidden, hiddenClass) => {
   }));
 };
 
-export function buildStyle({ tilesUrl, glyphsUrl, spriteUrl, lang = 'ru' }) {
+export function buildStyle({ tilesUrl, glyphsUrl, spriteUrl, entrancesUrl, lang = 'ru' }) {
   const name = labelField(lang);
   const hidden = ['!', ['in', ['get', 'subclass'], ['literal', HIDDEN_POI]]];
   const hiddenClass = ['!', ['in', ['get', 'class'], ['literal', HIDDEN_POI]]];
@@ -141,5 +141,35 @@ export function buildStyle({ tilesUrl, glyphsUrl, spriteUrl, lang = 'ru' }) {
     ],
   };
   if (spriteUrl) style.sprite = spriteUrl;
+  if (entrancesUrl) {
+    style.sources.entrances = { type: 'vector', url: entrancesUrl, attribution: ATTRIBUTION };
+    const flatsPrefix = lang === 'ru' ? 'кв. ' : 'apt ';
+    const hasRef = ['has', 'ref'];
+    const at = (a, b) => ['interpolate', ['linear'], ['zoom'], 17, a, 20, b];
+    const dotRadius = (ref, plain) => at(['case', hasRef, ref, plain], ['case', hasRef, ref * 1.5, plain * 2]);
+    style.layers.push(
+      {
+        id: 'entrance-dot', type: 'circle', source: 'entrances', 'source-layer': 'entrance', minzoom: 17,
+        paint: {
+          'circle-radius': dotRadius(5, 2.5),
+          'circle-color': ['case', hasRef, '#ffffff', '#1c7ed6'],
+          'circle-stroke-color': '#1c7ed6',
+          'circle-stroke-width': ['case', hasRef, 1.5, 1],
+        },
+      },
+      {
+        id: 'entrance-ref', type: 'symbol', source: 'entrances', 'source-layer': 'entrance', minzoom: 17,
+        filter: hasRef,
+        layout: { 'text-field': ['get', 'ref'], 'text-font': FONT_BOLD, 'text-size': at(8, 12), 'text-allow-overlap': true, 'text-ignore-placement': true },
+        paint: { 'text-color': '#1c4f8f' },
+      },
+      {
+        id: 'entrance-flats', type: 'symbol', source: 'entrances', 'source-layer': 'entrance', minzoom: 19,
+        filter: ['has', 'flats'],
+        layout: { 'text-field': ['concat', flatsPrefix, ['get', 'flats']], 'text-font': FONT, 'text-size': 10, 'text-anchor': 'top', 'text-offset': [0, 1.1], 'text-optional': true },
+        paint: { 'text-color': '#1c4f8f', 'text-halo-color': COLORS.halo, 'text-halo-width': 1.5 },
+      },
+    );
+  }
   return style;
 }

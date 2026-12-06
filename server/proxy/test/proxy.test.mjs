@@ -76,13 +76,6 @@ test('route returns normalised response', async () => {
   });
 });
 
-test('addresses are rejected with 422 until geocoder is connected', async () => {
-  await withServer(async () => { throw new Error('should not call'); }, {}, async (base) => {
-    const res = await fetch(`${base}/route?from=${encodeURIComponent('Невский 1')}&to=59.89,30.33`);
-    assert.equal(res.status, 422);
-  });
-});
-
 test('valhalla 400 becomes 404 no_route, outage becomes 502', async () => {
   await withServer(async () => new Response('{"error":"No suitable edges"}', { status: 400 }), {}, async (base) => {
     assert.equal((await fetch(`${base}/route?from=1,1&to=2,2`)).status, 404);
@@ -101,5 +94,55 @@ test('CORS allowlist and rate limit', async () => {
     await fetch(`${base}/nope`);
     await fetch(`${base}/nope`);
     assert.equal((await fetch(`${base}/nope`)).status, 429);
+  });
+});
+
+const photonHit = (name, lon, lat, extra = {}) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { name, ...extra } });
+const routerAndPhoton = (features) => async (url) => {
+  if (String(url).startsWith('http://photon')) return new Response(JSON.stringify({ features }), { status: 200 });
+  return new Response(JSON.stringify(valhallaReply), { status: 200 });
+};
+
+test('geocode returns places with labels', async () => {
+  const features = [photonHit('Дом', 30.31, 59.85, { street: 'Московский проспект', housenumber: '168', city: 'Санкт-Петербург', osm_value: 'apartments' })];
+  await withServer(routerAndPhoton(features), { photonUrl: 'http://photon' }, async (base) => {
+    const res = await fetch(`${base}/geocode?q=${encodeURIComponent('Московский 168')}`);
+    const [place] = await res.json();
+    assert.equal(place.label, 'Московский проспект, 168, Санкт-Петербург');
+    assert.deepEqual([place.lat, place.lon], [59.85, 30.31]);
+  });
+});
+
+test('route accepts addresses and resolves them through the geocoder', async () => {
+  const features = [photonHit('Дом', 30.31, 59.88, { street: 'Заставская улица', housenumber: '33', city: 'Санкт-Петербург' })];
+  await withServer(routerAndPhoton(features), { photonUrl: 'http://photon' }, async (base) => {
+    const res = await fetch(`${base}/route?from=${encodeURIComponent('Заставская 33')}&to=59.89,30.33`);
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).distance, 1234);
+  });
+});
+
+test('unknown address gives 404, ambiguous address gives 422 with candidates', async () => {
+  await withServer(routerAndPhoton([]), { photonUrl: 'http://photon' }, async (base) => {
+    const res = await fetch(`${base}/route?from=${encodeURIComponent('несуществующая')}&to=59.89,30.33`);
+    assert.equal(res.status, 404);
+    assert.equal((await res.json()).error, 'address_not_found');
+  });
+  const twin = (lon) => photonHit('Пушкина 1', lon, 59.9, { street: 'улица Пушкина', housenumber: '1', city: 'Город' });
+  await withServer(routerAndPhoton([twin(30.0), twin(31.0)]), { photonUrl: 'http://photon' }, async (base) => {
+    const res = await fetch(`${base}/route?from=${encodeURIComponent('Пушкина 1')}&to=59.89,30.33`);
+    assert.equal(res.status, 422);
+    assert.equal((await res.json()).candidates.length, 2);
+  });
+});
+
+test('reverse geocoding and geocoder outage', async () => {
+  const features = [photonHit('Дом', 30.31, 59.85, { street: 'Улица', housenumber: '1', city: 'СПб' })];
+  await withServer(routerAndPhoton(features), { photonUrl: 'http://photon' }, async (base) => {
+    const place = await (await fetch(`${base}/reverse?lat=59.85&lon=30.31`)).json();
+    assert.equal(place.label, 'Улица, 1, СПб');
+  });
+  await withServer(async () => { throw new Error('down'); }, { photonUrl: 'http://photon' }, async (base) => {
+    assert.equal((await fetch(`${base}/geocode?q=abc`)).status, 502);
   });
 });

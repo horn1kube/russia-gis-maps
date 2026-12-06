@@ -15,15 +15,30 @@ services:
       server_threads: "${VALHALLA_THREADS:-4}"
     restart: unless-stopped
 
+  photon:
+    image: eclipse-temurin:21-jre
+    container_name: rufreegis-photon
+    working_dir: /photon
+    command: ["java", "-Xmx${PHOTON_HEAP:-4g}", "-jar", "photon.jar", "serve", "-data-dir", "/photon", "-listen-ip", "0.0.0.0"]
+    volumes:
+      # Run scripts/photon-setup.sh first: it puts photon.jar and the search index into data/photon.
+      - ./data/photon:/photon
+    ports:
+      - "2322:2322"
+    restart: unless-stopped
+
   proxy:
     build: ./server/proxy
     container_name: rufreegis-proxy
     depends_on:
       - valhalla
+      - photon
     ports:
       - "${PROXY_PORT:-8090}:8080"
     environment:
       VALHALLA_URL: http://valhalla:8002
+      PHOTON_URL: http://photon:2322
+      GEOCODE_BBOX: "${GEOCODE_BBOX:-28.0,58.5,33.2,61.4}"
       CORS_ORIGINS: "${CORS_ORIGINS:-*}"
       RATE_LIMIT_PER_MINUTE: "${RATE_LIMIT_PER_MINUTE:-120}"
     restart: unless-stopped

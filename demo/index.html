@@ -1,10 +1,25 @@
 <!doctype html>
 <html lang="ru">
 <head><meta charset="utf-8"><title>Rufreegis demo</title>
-<style>html,body,#map{margin:0;height:100%;overflow:hidden}#panel{position:absolute;top:10px;left:10px;background:#fff;padding:8px 10px;border-radius:6px;box-shadow:0 1px 4px #0004;font:13px system-ui}#info{margin-top:6px}</style></head>
+<style>
+  html,body,#map{margin:0;height:100%;overflow:hidden}
+  #panel{position:absolute;top:10px;left:10px;width:300px;background:#fff;padding:10px;border-radius:8px;box-shadow:0 1px 6px #0004;font:13px system-ui}
+  #panel input{width:100%;box-sizing:border-box;padding:6px;margin-bottom:6px;border:1px solid #ccc;border-radius:4px}
+  #panel .row{display:flex;gap:6px;align-items:center}
+  #info{margin-top:6px;color:#333}
+</style></head>
 <body>
 <div id="map"></div>
-<div id="panel"><select id="mode"><option value="auto">Car</option><option value="pedestrian">Walk</option><option value="bicycle">Bike</option></select> <button id="reset">Reset</button><div id="info"></div></div>
+<div id="panel">
+  <input id="from" list="suggest" placeholder="Откуда: адрес или клик по карте" autocomplete="off">
+  <input id="to" list="suggest" placeholder="Куда: адрес или клик по карте" autocomplete="off">
+  <datalist id="suggest"></datalist>
+  <div class="row">
+    <select id="mode"><option value="auto">Авто</option><option value="pedestrian">Пешком</option><option value="bicycle">Вело</option></select>
+    <button id="go">Маршрут</button> <button id="reset">Сброс</button>
+  </div>
+  <div id="info"></div>
+</div>
 <script type="module">
   import { RufreegisMap } from '@rufreegis/map';
   const map = new RufreegisMap({
@@ -17,27 +32,51 @@
     center: [30.32, 59.88], zoom: 16,
   });
   window.rufreegis = map;
-  const panel = document.getElementById('panel');
-  const info = document.getElementById('info');
-  let points = [];
+  const $ = (id) => document.getElementById(id);
+  const info = $('info');
   let markers = [];
-  const reset = () => { markers.forEach((m) => m.remove()); markers = []; points = []; map.clearRoute(); info.textContent = 'Click the map: start, then finish'; };
-  const modeSelect = document.getElementById('mode');
-  const build = async () => {
-    try {
-      const r = await map.route(points[0], points[1], { mode: modeSelect.value, fit: false });
-      info.textContent = (r.distance / 1000).toFixed(2) + ' km, ' + Math.round(r.duration / 60) + ' min';
-    } catch (e) { info.textContent = 'Route error: ' + e.message; }
-  };
-  map.on('click', (p) => {
-    if (points.length === 2) reset();
-    points.push(p);
-    markers.push(map.addMarker(p, { color: points.length === 1 ? '#2f9e44' : '#e03131' }));
-    if (points.length === 2) build();
+  let clicks = 0;
+  const reset = () => { markers.forEach((m) => m.remove()); markers = []; clicks = 0; map.clearRoute(); $('from').value = $('to').value = ''; info.textContent = ''; };
+
+  let timer;
+  const suggest = (input) => input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 3) return;
+    timer = setTimeout(async () => {
+      try {
+        const places = await map.geocode(q, { limit: 6 });
+        $('suggest').replaceChildren(...places.map((p) => Object.assign(document.createElement('option'), { value: p.label })));
+      } catch { /* geocoder offline */ }
+    }, 250);
   });
-  modeSelect.addEventListener('change', () => points.length === 2 && build());
-  document.getElementById('reset').addEventListener('click', reset);
-  reset();
+  suggest($('from'));
+  suggest($('to'));
+
+  const build = async () => {
+    info.textContent = '…';
+    try {
+      const r = await map.route($('from').value.trim(), $('to').value.trim(), { mode: $('mode').value });
+      markers.forEach((m) => m.remove());
+      markers = [map.addMarker([r.from.lon, r.from.lat], { color: '#2f9e44', popup: r.from.label }), map.addMarker([r.to.lon, r.to.lat], { color: '#e03131', popup: r.to.label })];
+      info.textContent = (r.distance / 1000).toFixed(2) + ' км, ' + Math.round(r.duration / 60) + ' мин';
+    } catch (e) {
+      info.textContent = e.code === 'address_ambiguous' ? 'Адрес неоднозначен: ' + e.candidates.map((c) => c.label).join(' | ') : 'Ошибка: ' + (e.code || e.message);
+    }
+  };
+  $('go').addEventListener('click', build);
+  $('reset').addEventListener('click', reset);
+
+  map.on('click', async (p) => {
+    if (clicks >= 2) reset();
+    const field = $(clicks === 0 ? 'from' : 'to');
+    clicks += 1;
+    markers.push(map.addMarker(p, { color: clicks === 1 ? '#2f9e44' : '#e03131' }));
+    let place = null;
+    try { place = await map.reverse(p); } catch { /* geocoder offline */ }
+    field.value = place ? place.label : p[1].toFixed(5) + ',' + p[0].toFixed(5);
+    if (clicks === 2) build();
+  });
 </script>
 </body>
 </html>

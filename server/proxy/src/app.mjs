@@ -1,10 +1,13 @@
 import { createServer } from 'node:http';
+import { GeocoderError, createGeocoder, isAmbiguous } from './geocoder.mjs';
 import { MODES, buildValhallaRequest, normalizeRoute, parseCoordinate } from './route.mjs';
 
 export function loadConfig(env = process.env) {
   return {
     port: Number(env.PORT ?? 8080),
     valhallaUrl: env.VALHALLA_URL ?? 'http://localhost:8002',
+    photonUrl: env.PHOTON_URL ?? 'http://localhost:2322',
+    geocodeBbox: env.GEOCODE_BBOX ?? '',
     corsOrigins: (env.CORS_ORIGINS ?? '*').split(',').map((s) => s.trim()).filter(Boolean),
     rateLimitPerMinute: Number(env.RATE_LIMIT_PER_MINUTE ?? 120),
   };
@@ -17,6 +20,7 @@ const json = (res, status, body, headers = {}) => {
 
 export function createApp(config, fetchImpl = fetch) {
   const hits = new Map();
+  const geocoder = createGeocoder(config, fetchImpl);
 
   const corsHeaders = (origin) => {
     const allowAll = config.corsOrigins.includes('*');
@@ -36,6 +40,52 @@ export function createApp(config, fetchImpl = fetch) {
     return entry.count > config.rateLimitPerMinute;
   };
 
+  /** Turns "lat,lon" or an address into a point; answers the request itself and returns null on failure. */
+  async function resolve(text, lang, res, cors, role) {
+    const point = parseCoordinate(text);
+    if (point) return point;
+    try {
+      const places = await geocoder.search(text, { limit: 3, lang });
+      if (!places.length) {
+        json(res, 404, { error: 'address_not_found', role, query: text }, cors);
+        return null;
+      }
+      if (isAmbiguous(places)) {
+        json(res, 422, { error: 'address_ambiguous', role, query: text, candidates: places }, cors);
+        return null;
+      }
+      const { lat, lon, label } = places[0];
+      return { lat, lon, label };
+    } catch (e) {
+      json(res, e instanceof GeocoderError ? 502 : 500, { error: e.code ?? 'internal_error', role }, cors);
+      return null;
+    }
+  }
+
+  async function geocode(params, res, cors) {
+    const q = params.get('q')?.trim();
+    if (!q) return json(res, 400, { error: 'q_required' }, cors);
+    const limit = Math.min(Math.max(Number(params.get('limit') ?? 5) || 5, 1), 10);
+    const near = parseCoordinate(`${params.get('lat')},${params.get('lon')}`);
+    try {
+      const places = await geocoder.search(q, { limit, lang: params.get('lang') ?? 'ru', near: near ?? undefined });
+      return json(res, 200, places, cors);
+    } catch {
+      return json(res, 502, { error: 'geocoder_unavailable' }, cors);
+    }
+  }
+
+  async function reverse(params, res, cors) {
+    const point = parseCoordinate(`${params.get('lat')},${params.get('lon')}`);
+    if (!point) return json(res, 400, { error: 'lat_and_lon_required' }, cors);
+    try {
+      const place = await geocoder.reverse(point, { lang: params.get('lang') ?? 'ru' });
+      return place ? json(res, 200, place, cors) : json(res, 404, { error: 'nothing_found' }, cors);
+    } catch {
+      return json(res, 502, { error: 'geocoder_unavailable' }, cors);
+    }
+  }
+
   async function route(params, res, cors) {
     const mode = params.get('mode') ?? 'auto';
     if (!MODES[mode]) return json(res, 400, { error: 'invalid_mode', modes: Object.keys(MODES) }, cors);
@@ -43,11 +93,10 @@ export function createApp(config, fetchImpl = fetch) {
     const fromText = params.get('from');
     const toText = params.get('to');
     if (!fromText || !toText) return json(res, 400, { error: 'from_and_to_required' }, cors);
-    const from = parseCoordinate(fromText);
-    const to = parseCoordinate(toText);
-    if (!from || !to) {
-      return json(res, 422, { error: 'address_geocoding_unavailable', message: 'from/to must be "lat,lon" until the geocoder is connected' }, cors);
-    }
+    const from = await resolve(fromText, lang, res, cors, 'from');
+    if (!from) return;
+    const to = await resolve(toText, lang, res, cors, 'to');
+    if (!to) return;
     let upstream;
     try {
       upstream = await fetchImpl(`${config.valhallaUrl}/route`, {
@@ -77,6 +126,8 @@ export function createApp(config, fetchImpl = fetch) {
     if (url.pathname === '/health') return json(res, 200, { status: 'ok' }, cors);
     if (limited(req.socket.remoteAddress ?? 'unknown')) return json(res, 429, { error: 'rate_limited' }, cors);
     if (url.pathname === '/route') return route(url.searchParams, res, cors);
+    if (url.pathname === '/geocode') return geocode(url.searchParams, res, cors);
+    if (url.pathname === '/reverse') return reverse(url.searchParams, res, cors);
     return json(res, 404, { error: 'not_found' }, cors);
   });
 }

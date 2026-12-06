@@ -45,7 +45,15 @@ const map = new RufreegisMap({ /* ... */ api: 'http://localhost:8090' });
 const route = await map.route([30.3195, 59.8795], [30.33, 59.89], { mode: 'pedestrian' });
 ```
 
-Modes: `auto`, `pedestrian`, `bicycle`. Points are `[lon, lat]`. Addresses in `from`/`to` come with the geocoder.
+Modes: `auto`, `pedestrian`, `bicycle`. Points are `[lon, lat]` or an address string:
+
+```js
+await map.route('Московский проспект 168', 'Заставская улица 33');
+const places = await map.geocode('Московский 168');   // [{ label, lat, lon, ... }]
+const here = await map.reverse([30.32, 59.88]);       // nearest address
+```
+
+Search runs on [Photon](https://github.com/komoot/photon) with a prebuilt index. Run `scripts/photon-setup.sh` once (downloads the jar and the Russia index, ~3.3 GB) before `docker compose up`.
 
 ## Layout
 

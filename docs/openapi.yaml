@@ -9,11 +9,43 @@ paths:
       summary: Liveness probe
       responses:
         '200': { description: ok }
+  /geocode:
+    get:
+      summary: Search places and addresses (Photon)
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, example: 'Московский проспект 168' } }
+        - { name: limit, in: query, schema: { type: integer, default: 5, maximum: 10 } }
+        - { name: lang, in: query, schema: { type: string, default: ru } }
+        - { name: lat, in: query, schema: { type: number }, description: Bias point latitude (use with lon) }
+        - { name: lon, in: query, schema: { type: number } }
+      responses:
+        '200':
+          description: Places, best first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Place' } }
+        '400': { description: q is missing }
+        '502': { description: Geocoder unavailable }
+  /reverse:
+    get:
+      summary: Nearest address to a point
+      parameters:
+        - { name: lat, in: query, required: true, schema: { type: number } }
+        - { name: lon, in: query, required: true, schema: { type: number } }
+        - { name: lang, in: query, schema: { type: string, default: ru } }
+      responses:
+        '200':
+          description: Place
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Place' }
+        '404': { description: Nothing found near the point }
+        '502': { description: Geocoder unavailable }
   /route:
     get:
       summary: Build a route between two points
       parameters:
-        - { name: from, in: query, required: true, schema: { type: string, example: '59.8795,30.3195' }, description: 'lat,lon (addresses arrive with the geocoder)' }
+        - { name: from, in: query, required: true, schema: { type: string, example: '59.8795,30.3195' }, description: 'lat,lon or an address, e.g. Заставская улица 33' }
         - { name: to, in: query, required: true, schema: { type: string, example: '59.8850,30.3300' } }
         - { name: mode, in: query, schema: { type: string, enum: [auto, pedestrian, bicycle], default: auto } }
         - { name: lang, in: query, schema: { type: string, default: ru }, description: Instruction language (ru, en, ...) }
@@ -25,11 +57,23 @@ paths:
               schema: { $ref: '#/components/schemas/Route' }
         '400': { description: Missing or invalid parameters }
         '404': { description: No route found (for example a point outside the loaded region) }
-        '422': { description: from/to is an address but the geocoder is not connected yet }
+        '404': { description: 'Also address_not_found: the geocoder found nothing for from/to' }
+        '422': { description: 'address_ambiguous: the same address exists in several places; candidates are returned' }
         '429': { description: Rate limit exceeded }
         '502': { description: Routing engine unavailable }
 components:
   schemas:
+    Place:
+      type: object
+      properties:
+        label: { type: string }
+        lat: { type: number }
+        lon: { type: number }
+        type: { type: string, description: OSM value, e.g. house, apartments }
+        street: { type: [string, 'null'] }
+        housenumber: { type: [string, 'null'] }
+        city: { type: [string, 'null'] }
+        postcode: { type: [string, 'null'] }
     Point:
       type: object
       required: [lat, lon]

@@ -35,6 +35,8 @@ export interface RouteStep {
 
 export interface Route {
   mode: RouteMode;
+  from: { lat: number; lon: number; label?: string };
+  to: { lat: number; lon: number; label?: string };
   distance: number;
   duration: number;
   bbox: [number, number, number, number];
@@ -42,8 +44,19 @@ export interface Route {
   steps: RouteStep[];
 }
 
+export interface Place {
+  label: string;
+  lat: number;
+  lon: number;
+  type: string;
+  street: string | null;
+  housenumber: string | null;
+  city: string | null;
+  postcode: string | null;
+}
+
 export class RouteError extends Error {
-  constructor(readonly status: number, readonly code: string, message?: string) {
+  constructor(readonly status: number, readonly code: string, message?: string, readonly candidates?: Place[]) {
     super(message ?? code);
   }
 }
@@ -113,24 +126,53 @@ export class RufreegisMap {
     this.map.on(event, (e) => handler([e.lngLat.lng, e.lngLat.lat]));
   }
 
-  /** Requests a route from the proxy and draws it. Points are [lon, lat]. */
-  async route(from: LngLat, to: LngLat, options: { mode?: RouteMode; lang?: string; fit?: boolean } = {}): Promise<Route> {
-    if (!this.opts.api) throw new Error('Set the `api` option to use route()');
+  /** Requests a route from the proxy and draws it. Points are [lon, lat] or an address string. */
+  async route(from: LngLat | string, to: LngLat | string, options: { mode?: RouteMode; lang?: string; fit?: boolean } = {}): Promise<Route> {
     const params = new URLSearchParams({
-      from: `${from[1]},${from[0]}`,
-      to: `${to[1]},${to[0]}`,
+      from: typeof from === 'string' ? from : `${from[1]},${from[0]}`,
+      to: typeof to === 'string' ? to : `${to[1]},${to[0]}`,
       mode: options.mode ?? 'auto',
       lang: options.lang ?? this.opts.lang ?? 'ru',
     });
-    const res = await fetch(`${this.opts.api.replace(/\/$/, '')}/route?${params}`);
-    const body = await res.json();
-    if (!res.ok) throw new RouteError(res.status, body.error ?? 'error', body.message);
+    const body = await this.request('/route', params);
     this.drawRoute(body as Route);
     if (options.fit !== false) {
       const [w, s, e, n] = (body as Route).bbox;
       this.map.fitBounds([[w, s], [e, n]], { padding: 60, duration: 0 });
     }
     return body as Route;
+  }
+
+  /** Searches places and addresses. Results are biased to the current map center. */
+  async geocode(query: string, options: { limit?: number; lang?: string } = {}): Promise<Place[]> {
+    const center = this.map.getCenter();
+    const params = new URLSearchParams({
+      q: query,
+      limit: String(options.limit ?? 5),
+      lang: options.lang ?? this.opts.lang ?? 'ru',
+      lat: String(center.lat),
+      lon: String(center.lng),
+    });
+    return this.request('/geocode', params) as Promise<Place[]>;
+  }
+
+  /** Finds the address nearest to a point ([lon, lat]), or null when there is none. */
+  async reverse(position: LngLat, options: { lang?: string } = {}): Promise<Place | null> {
+    const params = new URLSearchParams({ lat: String(position[1]), lon: String(position[0]), lang: options.lang ?? this.opts.lang ?? 'ru' });
+    try {
+      return (await this.request('/reverse', params)) as Place;
+    } catch (e) {
+      if (e instanceof RouteError && e.status === 404) return null;
+      throw e;
+    }
+  }
+
+  private async request(path: string, params: URLSearchParams): Promise<any> {
+    if (!this.opts.api) throw new Error('Set the `api` option to use routing and search');
+    const res = await fetch(`${this.opts.api.replace(/\/$/, '')}${path}?${params}`);
+    const body = await res.json();
+    if (!res.ok) throw new RouteError(res.status, body.error ?? 'error', body.message, body.candidates);
+    return body;
   }
 
   clearRoute(): void {

@@ -1,4 +1,4 @@
-import { HIDDEN_POI, poiIconExpression } from './poi.js';
+import { HIDDEN_POI, TIER_MINZOOM, poiIconExpression, poiTierExpression } from './poi.js';
 
 export const ATTRIBUTION =
   '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>';
@@ -40,6 +40,27 @@ const road = (id, classes, color, casing, w) => {
   ];
 };
 
+const poiLayers = (name, hidden, hiddenClass) => {
+  const notEntrance = ['!', ['in', 'станция метро', ['to-string', ['coalesce', ['get', 'name'], '']]]];
+  return Object.entries(TIER_MINZOOM).map(([tier, minzoom]) => ({
+    id: `poi-t${tier}`, type: 'symbol', source: 'omt', 'source-layer': 'poi', minzoom,
+    filter: ['all', hidden, hiddenClass, notEntrance, ['==', poiTierExpression(), Number(tier)]],
+    layout: {
+      'icon-image': poiIconExpression(),
+      'icon-size': 0.8,
+      'symbol-sort-key': ['coalesce', ['get', 'rank'], 100],
+      'text-field': name,
+      'text-font': Number(tier) === 1 ? FONT_BOLD : FONT,
+      'text-size': Number(tier) === 1 ? 12 : 11,
+      'text-variable-anchor': ['left', 'right', 'bottom', 'top'],
+      'text-radial-offset': 0.9,
+      'text-justify': 'auto',
+      'text-max-width': 7,
+    },
+    paint: { 'text-color': '#3c3a46', 'text-halo-color': COLORS.halo, 'text-halo-width': 1.5 },
+  }));
+};
+
 export function buildStyle({ tilesUrl, glyphsUrl, spriteUrl, lang = 'ru' }) {
   const name = labelField(lang);
   const hidden = ['!', ['in', ['get', 'subclass'], ['literal', HIDDEN_POI]]];
@@ -76,9 +97,9 @@ export function buildStyle({ tilesUrl, glyphsUrl, spriteUrl, lang = 'ru' }) {
         paint: { 'fill-color': COLORS.building, 'fill-outline-color': COLORS.buildingLine },
       },
       {
-        id: 'path', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 15,
+        id: 'path', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 16.5,
         filter: ['in', ['get', 'class'], ['literal', ['path', 'track']]],
-        paint: { 'line-color': '#c9c3b6', 'line-width': 1, 'line-dasharray': [2, 2] },
+        paint: { 'line-color': '#d6d0c4', 'line-width': 0.8, 'line-dasharray': [2, 2] },
       },
       ...road('road-service', ['service'], '#ffffff', '#ddd8cc', [0.4, 2.5]),
       ...road('road-minor', ['minor'], '#ffffff', '#d6d1c4', [0.8, 4]),
@@ -100,20 +121,7 @@ export function buildStyle({ tilesUrl, glyphsUrl, spriteUrl, lang = 'ru' }) {
         layout: { 'text-field': ['get', 'housenumber'], 'text-font': FONT_BOLD, 'text-size': ['interpolate', ['linear'], ['zoom'], 16.5, 10, 19, 13] },
         paint: { 'text-color': '#6b6558', 'text-halo-color': COLORS.building, 'text-halo-width': 1.5 },
       },
-      {
-        id: 'poi', type: 'symbol', source: 'omt', 'source-layer': 'poi', minzoom: 15,
-        filter: ['all', hidden, hiddenClass],
-        layout: {
-          'icon-image': poiIconExpression(),
-          'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.6, 18, 0.85],
-          'icon-allow-overlap': false,
-          'symbol-sort-key': ['coalesce', ['get', 'rank'], 100],
-          'text-field': ['step', ['zoom'], '', 16.5, name],
-          'text-font': FONT, 'text-size': 11, 'text-anchor': 'top', 'text-offset': [0, 0.9],
-          'text-optional': true, 'text-max-width': 8,
-        },
-        paint: { 'text-color': '#4a4458', 'text-halo-color': COLORS.halo, 'text-halo-width': 1.5 },
-      },
+      ...poiLayers(name, hidden, hiddenClass),
       {
         id: 'water-name', type: 'symbol', source: 'omt', 'source-layer': 'water_name', minzoom: 10,
         layout: { 'text-field': name, 'text-font': FONT, 'text-size': 12 },

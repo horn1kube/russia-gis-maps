@@ -7,7 +7,7 @@ import { POI_ICONS } from '../src/poi.js';
 const require = createRequire(import.meta.url);
 const makiDir = new URL('./icons/', pathToFileURL(require.resolve('@mapbox/maki/package.json')));
 
-const SIZE = 24;
+const SIZE = 20;
 const PAD = 2;
 const COLS = 8;
 
@@ -17,8 +17,10 @@ const glyph = (name) => {
 };
 
 const badge = (x, y, color, inner) =>
-  `<g transform="translate(${x} ${y})"><circle cx="${SIZE / 2}" cy="${SIZE / 2}" r="${SIZE / 2 - 1}" fill="${color}" stroke="#fff" stroke-width="1.5"/>` +
-  (inner ? `<g transform="translate(4.5 4.5)" fill="#fff">${inner}</g>` : `<circle cx="${SIZE / 2}" cy="${SIZE / 2}" r="3" fill="#fff"/>`) +
+  `<g transform="translate(${x} ${y}) scale(${SIZE / 15})">` +
+  (inner
+    ? `<g fill="#fff" stroke="#fff" stroke-width="2.4" stroke-linejoin="round">${inner}</g><g fill="${color}">${inner}</g>`
+    : `<circle cx="7.5" cy="7.5" r="3.2" fill="${color}" stroke="#fff" stroke-width="1.4"/>`) +
   '</g>';
 
 export function buildSprite(outDir) {

@@ -10,7 +10,7 @@ Free, self-hostable map for the web: vector tiles (OpenMapTiles schema), street 
 npm install
 tiles/build.sh region.osm.pbf 30.20,59.74,30.46,59.93 demo/public/tiles/region.pmtiles
 npm run build
-npm run dev          # demo at http://localhost:5173
+npm run dev          # demo at http://localhost:5180
 ```
 
 ## Embed

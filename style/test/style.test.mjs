@@ -18,3 +18,29 @@ test('label language is honoured', () => {
 test('attribution is bundled', () => {
   assert.match(style.sources.omt.attribution, /OpenStreetMap/);
 });
+
+test('every sprite name used by POI rules exists in the sprite', async () => {
+  const { POI_ICONS } = await import('../src/poi.js');
+  const { readFileSync } = await import('node:fs');
+  const sprite = JSON.parse(readFileSync(new URL('../../sprite/sprite.json', import.meta.url), 'utf8'));
+  for (const icon of Object.keys(POI_ICONS)) assert.ok(sprite[`poi-${icon}`], icon);
+  assert.ok(sprite['poi-default']);
+});
+
+test('poi icon expression has unique branch labels', async () => {
+  const { poiIconExpression } = await import('../src/poi.js');
+  const labels = [];
+  const walk = (expr) => {
+    for (let i = 2; i < expr.length - 1; i += 2) labels.push(...expr[i]);
+    const last = expr[expr.length - 1];
+    if (Array.isArray(last)) walk(last);
+  };
+  const expr = poiIconExpression();
+  const inner = expr[expr.length - 1];
+  for (const e of [expr, inner]) {
+    const keys = [];
+    for (let i = 2; i < e.length - 1; i += 2) keys.push(...e[i]);
+    assert.equal(new Set(keys).size, keys.length);
+  }
+  void walk; void labels;
+});

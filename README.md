@@ -22,6 +22,7 @@ const map = new RufreegisMap({
   container: 'map',
   tiles: '/tiles/region.pmtiles',
   glyphs: '/glyphs/{fontstack}/{range}.pbf',
+  sprite: '/sprite/sprite',
   center: [30.32, 59.88],
   zoom: 16,
   lang: 'ru',
@@ -36,6 +37,7 @@ map.addMarker([30.32, 59.88], { popup: 'Hello' });
 | `tiles/` | OSM extract → PMTiles (Planetiler) |
 | `style/` | map style builder, `lang` support |
 | `glyphs/` | Noto Sans glyph PBFs (SIL OFL) |
+| `sprite/` | POI icon sprite generated from Maki (CC0) by `npm run build -w style` |
 | `sdk/` | `@rufreegis/map` (MapLibre GL JS) |
 | `demo/` | example page |
 

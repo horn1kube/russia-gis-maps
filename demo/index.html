@@ -10,8 +10,10 @@
     container: 'map',
     tiles: '/tiles/region.pmtiles',
     glyphs: '/glyphs/{fontstack}/{range}.pbf',
+    sprite: '/sprite/sprite',
     center: [30.32, 59.88], zoom: 16,
   });
+  window.rufreegis = map;
   map.on('click', (p) => map.addMarker(p, { popup: p.map((v) => v.toFixed(5)).join(', ') }));
 </script>
 </body>

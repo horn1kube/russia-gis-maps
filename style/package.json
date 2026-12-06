@@ -8,5 +8,9 @@
   "scripts": {
     "build": "node scripts/emit.mjs",
     "test": "node --test test/style.test.mjs"
+  },
+  "devDependencies": {
+    "@mapbox/maki": "^8.2.0",
+    "@resvg/resvg-js": "^2.6.2"
   }
 }

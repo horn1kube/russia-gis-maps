@@ -13,6 +13,8 @@ export interface MapOptions {
   tiles: string;
   /** Base URL of the glyph PBFs: `.../{fontstack}/{range}.pbf`. */
   glyphs: string;
+  /** Base URL of the POI sprite (without .png/.json), e.g. `/sprite/sprite`. */
+  sprite?: string;
   lang?: string;
 }
 
@@ -48,7 +50,8 @@ export class RufreegisMap {
   private style(lang: string) {
     const url = this.opts.tiles;
     const tilesUrl = url.endsWith('.pmtiles') ? `pmtiles://${new URL(url, location.href).href}` : url;
-    return buildStyle({ tilesUrl, glyphsUrl: this.opts.glyphs, lang }) as maplibregl.StyleSpecification;
+    const spriteUrl = this.opts.sprite ? new URL(this.opts.sprite, location.href).href : undefined;
+    return buildStyle({ tilesUrl, glyphsUrl: this.opts.glyphs, spriteUrl, lang }) as maplibregl.StyleSpecification;
   }
 
   setLang(lang: string): void {

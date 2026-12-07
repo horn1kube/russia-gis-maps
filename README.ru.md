@@ -22,6 +22,7 @@ claude plugin marketplace add horn1kube/russia-gis-maps && claude plugin install
 - [Геокодирование и поиск](docs/geocoding.ru.md)
 - [Как добавить регион](docs/regions.ru.md)
 - [Самостоятельное развёртывание](docs/self-hosting.ru.md)
+- [Пробки и перекрытия (`PUT /traffic`)](docs/traffic.ru.md)
 - [API (OpenAPI)](docs/openapi.yaml)
 
 Лицензия кода Apache-2.0. Данные © участники OpenStreetMap (ODbL), схема © OpenMapTiles. Атрибуция вшита в виджет и должна оставаться видимой.

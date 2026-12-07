@@ -6,6 +6,6 @@
   "private": true,
   "scripts": {
     "start": "node src/index.mjs",
-    "test": "node --test test/proxy.test.mjs"
+    "test": "node --test test/proxy.test.mjs test/traffic.test.mjs"
   }
 }

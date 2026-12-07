@@ -32,6 +32,10 @@ jobs:
           node -e "const r=require('./route.json'); if(!(r.distance>0 && r.geometry.coordinates.length>1 && r.steps.length>0)) { console.error('bad route'); process.exit(1) }"
       - name: Out-of-region point is a clean 404
         run: test "$(curl -s -o /dev/null -w '%{http_code}' 'http://localhost:8090/route?from=43.7384,7.4246&to=10,10')" = "404"
+      - name: Live traffic (jam, closure, reset, matrix)
+        run: |
+          bash scripts/enable-traffic.sh
+          node scripts/check-traffic.mjs --from 43.7247,7.4140 --to 43.7480,7.4350
       - name: Logs on failure
         if: failure()
         run: docker compose logs

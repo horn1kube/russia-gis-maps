@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Rufreegis API
-  version: 0.2.0
+  version: 0.3.0
   description: Engine-independent routing API in front of Valhalla. Coordinates are WGS84, written as lat,lon in query strings and [lon, lat] inside GeoJSON.
 paths:
   /health:
@@ -62,8 +62,71 @@ paths:
         '422': { description: 'address_ambiguous: the same address exists in several places; candidates are returned' }
         '429': { description: Rate limit exceeded }
         '502': { description: Routing engine unavailable }
+  /traffic:
+    description: 'Live traffic: speeds and closures on stretches of road, written into Valhalla''s traffic.tar and applied without restarts. Needs TRAFFIC_EXTRACT on the proxy, see docs/traffic.md. While a set is active /route asks Valhalla for the current time (date_time type 0); direct Valhalla route and sources_to_targets calls must pass "date_time": {"type": 0} themselves.'
+    get:
+      summary: Current set of segments
+      responses:
+        '200':
+          description: Segments in effect (empty when nothing is set)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrafficSet' }
+        '501': { description: 'traffic_disabled: TRAFFIC_EXTRACT is not configured' }
+        '503': { description: 'traffic_extract_missing: run scripts/enable-traffic.sh' }
+    put:
+      summary: Replace the whole set of segments
+      description: 'Idempotent. Edges not in the new set return to normal speed. Where segments overlap the lower speed wins. Limits: 200 segments, 500 points per segment, 20000 edges, 2 MB body; about 0.35 s for 50 segments.'
+      security: [{}, { bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrafficSet' }
+            example: { segments: [{ id: jam-1, shape: [[59.8512, 30.3066], [59.8520, 30.3071]], speedKmh: 12 }, { id: closed-1, shape: [[59.84, 30.30], [59.85, 30.31]], speedKmh: 0 }] }
+      responses:
+        '200':
+          description: Edges found per segment; 0 means the line matched no road (not an error)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  segments: { type: array, items: { type: object, properties: { id: { type: string }, edges: { type: integer } } } }
+        '400': { description: 'segments_required, invalid_segment (index, reason), too_many_segments, too_many_edges (max, found), invalid_json' }
+        '401': { description: 'unauthorized: TRAFFIC_TOKEN is set and the Bearer token is missing or wrong' }
+        '413': { description: body_too_large }
+        '501': { description: traffic_disabled }
+        '502': { description: 'routing_unavailable: trace_attributes failed' }
+        '503': { description: traffic_extract_missing }
+    delete:
+      summary: Reset all speeds to normal
+      security: [{}, { bearer: [] }]
+      responses:
+        '200':
+          description: Empty set
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrafficSet' }
+        '401': { description: unauthorized }
+        '501': { description: traffic_disabled }
 components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, description: 'Only when TRAFFIC_TOKEN is set; PUT and DELETE /traffic' }
   schemas:
+    TrafficSegment:
+      type: object
+      required: [id, shape, speedKmh]
+      properties:
+        id: { type: string, description: Any unique string }
+        shape: { type: array, minItems: 2, maxItems: 500, items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }, description: 'Line along the road as [lat, lon] points' }
+        speedKmh: { type: number, minimum: 0, maximum: 252, description: '0 closes the stretch. Stored in 2 km/h steps' }
+        bothDirections: { type: boolean, default: true, description: 'false: only in the direction of shape' }
+    TrafficSet:
+      type: object
+      required: [segments]
+      properties:
+        segments: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/TrafficSegment' } }
     Place:
       type: object
       properties:

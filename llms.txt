@@ -20,6 +20,7 @@ Agents: start with the skill. Coordinates are `lat,lon` in HTTP query strings an
 
 - [Self-hosting](https://raw.githubusercontent.com/horn1kube/russia-gis-maps/main/docs/self-hosting.md)
 - [Adding a region](https://raw.githubusercontent.com/horn1kube/russia-gis-maps/main/docs/regions.md)
+- [Live traffic](https://raw.githubusercontent.com/horn1kube/russia-gis-maps/main/docs/traffic.md): PUT /traffic for jams and closures
 
 ## Optional
 

@@ -62,6 +62,14 @@ map.addMarker([30.32, 59.88], { icon: '🚚', color: '#495057', size: 34, dragga
 const here = await map.reverse([30.32, 59.88]);       // nearest address
 ```
 
+Jams and closures: `PUT /traffic` with road stretches and speeds (`0` closes the road) changes `/route` and Valhalla's `sources_to_targets` within a second, no restart. Run `scripts/enable-traffic.sh` once after the graph is built; see [docs/traffic.md](docs/traffic.md).
+
+```bash
+curl -X PUT http://localhost:8090/traffic -H 'content-type: application/json' \
+  -d '{"segments":[{"id":"jam-1","shape":[[59.8512,30.3066],[59.8520,30.3071]],"speedKmh":12}]}'
+curl -X DELETE http://localhost:8090/traffic
+```
+
 Search runs on [Photon](https://github.com/komoot/photon) with a prebuilt index. Run `scripts/photon-setup.sh` once (downloads the jar and the Russia index, ~3.3 GB) before `docker compose up`.
 
 ## For AI agents
@@ -92,6 +100,7 @@ Agents can use the API without reading the code: [llms.txt](llms.txt), the skill
 - [Geocoding and address search](docs/geocoding.md)
 - [Adding a region](docs/regions.md)
 - [Self-hosting](docs/self-hosting.md)
+- [Live traffic: jams and closures](docs/traffic.md)
 - [API (OpenAPI)](docs/openapi.yaml)
 
 ## Licenses and attribution

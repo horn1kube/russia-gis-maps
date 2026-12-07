@@ -11,7 +11,10 @@ services:
       use_tiles_ignore_pbf: "True"
       build_elevation: "False"
       build_admins: "True"
-      build_time_zones: "False"
+      build_time_zones: "True"
+      # Live traffic: builds /custom_files/traffic.tar next to the tiles and sets mjolnir.traffic_extract.
+      # The proxy writes speeds into it (PUT /traffic); Valhalla memory-maps it, no restart needed.
+      traffic_name: "traffic"
       server_threads: "${VALHALLA_THREADS:-4}"
     restart: unless-stopped
 
@@ -35,10 +38,16 @@ services:
       - photon
     ports:
       - "${PROXY_PORT:-8090}:8080"
+    volumes:
+      # Same directory as Valhalla's /custom_files: the proxy edits traffic.tar in place.
+      - ./data/valhalla:/valhalla-data
     environment:
       VALHALLA_URL: http://valhalla:8002
       PHOTON_URL: http://photon:2322
       GEOCODE_BBOX: "${GEOCODE_BBOX:-28.0,58.5,33.2,61.4}"
       CORS_ORIGINS: "${CORS_ORIGINS:-*}"
       RATE_LIMIT_PER_MINUTE: "${RATE_LIMIT_PER_MINUTE:-120}"
+      TRAFFIC_EXTRACT: /valhalla-data/traffic.tar
+      # When set, PUT and DELETE /traffic need "Authorization: Bearer <token>".
+      TRAFFIC_TOKEN: "${TRAFFIC_TOKEN:-}"
     restart: unless-stopped

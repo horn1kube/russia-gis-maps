@@ -44,7 +44,9 @@ The first start builds the graph (minutes for a region of a few hundred MB). The
 ```bash
 docker compose stop valhalla
 rm -rf data/valhalla/valhalla_tiles data/valhalla/valhalla_tiles.tar data/valhalla/file_hashes.txt
+rm -f data/valhalla/traffic.tar data/valhalla/traffic.tar.state.json   # edge ids change with the graph
 docker compose up -d valhalla
+scripts/enable-traffic.sh   # after the graph is built, if you use PUT /traffic
 ```
 
 Several `.pbf` files in the folder produce one graph covering all of them. Points outside the graph get `404 no_route`.

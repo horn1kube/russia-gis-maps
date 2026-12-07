@@ -13,8 +13,13 @@ export function parseCoordinate(text) {
   return { lat, lon };
 }
 
-export function buildValhallaRequest({ from, via = [], to, mode, lang }) {
+/**
+ * Valhalla applies live traffic speeds only when the request carries a time, so while speeds are set
+ * the route is asked for the current time (date_time type 0). Closures apply either way.
+ */
+export function buildValhallaRequest({ from, via = [], to, mode, lang, liveTraffic = false }) {
   return {
+    ...(liveTraffic ? { date_time: { type: 0 } } : {}),
     locations: [from, ...via, to].map((p) => ({ lat: p.lat, lon: p.lon })),
     costing: MODES[mode],
     language: LANGUAGES[lang] ?? lang,

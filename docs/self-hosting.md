@@ -36,7 +36,7 @@ scripts/photon-setup.sh russia       # skip if you do not need search
 docker compose up -d
 ```
 
-The graph is built on the first start; check `docker compose logs -f valhalla`. The API is ready when `http://localhost:8090/health` answers.
+The graph is built on the first start; check `docker compose logs -f valhalla`. The API is ready when `http://localhost:8090/health` answers. For jams and closures (`PUT /traffic`) run `scripts/enable-traffic.sh` once after that, see [traffic.md](traffic.md).
 
 ## Settings (`.env`)
 
@@ -46,6 +46,7 @@ The graph is built on the first start; check `docker compose logs -f valhalla`. 
 | `RATE_LIMIT_PER_MINUTE` | Requests per IP per minute, `0` turns the limit off |
 | `GEOCODE_BBOX` | Search area, see [geocoding.md](geocoding.md) |
 | `PROXY_PORT` | Host port of the API |
+| `TRAFFIC_TOKEN` | Bearer token for `PUT` and `DELETE /traffic`; empty means no check. Set it when the API is public |
 | `PHOTON_HEAP`, `VALHALLA_THREADS` | Memory and threads |
 
 Behind a reverse proxy or load balancer the rate limit sees the proxy's address, not the client's; limit at the edge in that case.
@@ -72,5 +73,5 @@ The map shows "© OpenStreetMap contributors · OpenMapTiles". The licences (ODb
 | Data | How |
 |------|-----|
 | Tiles, entrances | rebuild with `tiles/build.sh` on a fresh extract, replace the files |
-| Routing graph | replace the pbf, delete the old graph (see [regions.md](regions.md)), restart `valhalla` |
+| Routing graph | replace the pbf, delete the old graph together with `traffic.tar` and `traffic.tar.state.json` (see [regions.md](regions.md)), restart `valhalla`, run `scripts/enable-traffic.sh` |
 | Search index | delete `data/photon/photon_data`, run `scripts/photon-setup.sh` again |

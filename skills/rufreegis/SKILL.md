@@ -96,6 +96,10 @@ The map draws only where tiles exist. Build tiles for the same region as the rou
 | 429 | `rate_limited` | Wait a minute, batch with `via` |
 | 502 | `routing_unavailable`, `geocoder_unavailable` | Service is down; report it, do not retry in a tight loop |
 
+## Jams and closures (only if the user manages traffic)
+
+`PUT {base}/traffic` with `{"segments":[{"id":"…","shape":[[lat,lon],…],"speedKmh":12}]}` sets road speeds (`0` closes the road) for every later `/route`; it replaces the previous set, `DELETE {base}/traffic` clears it, `GET` shows it. Shape points are `[lat, lon]`. It changes routing for all users of the API, so do it only when asked. See `/traffic` in [reference.md](reference.md).
+
 ## Self-hosting (only if asked)
 
 `docker compose up` starts Valhalla, Photon and the proxy; see `docs/self-hosting.md` and `docs/regions.md` in the repository.

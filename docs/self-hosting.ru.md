@@ -36,7 +36,7 @@ scripts/photon-setup.sh russia       # пропустите, если поиск
 docker compose up -d
 ```
 
-Граф строится при первом старте, следите за `docker compose logs -f valhalla`. API готов, когда отвечает `http://localhost:8090/health`.
+Граф строится при первом старте, следите за `docker compose logs -f valhalla`. API готов, когда отвечает `http://localhost:8090/health`. Для пробок и перекрытий (`PUT /traffic`) после этого один раз выполните `scripts/enable-traffic.sh`, см. [traffic.ru.md](traffic.ru.md).
 
 ## Настройки (`.env`)
 
@@ -46,6 +46,7 @@ docker compose up -d
 | `RATE_LIMIT_PER_MINUTE` | запросов в минуту с одного IP, `0` отключает лимит |
 | `GEOCODE_BBOX` | область поиска, см. [geocoding.ru.md](geocoding.ru.md) |
 | `PROXY_PORT` | порт API на хосте |
+| `TRAFFIC_TOKEN` | Bearer-токен для `PUT` и `DELETE /traffic`; пусто, проверки нет. Задайте, если API публичный |
 | `PHOTON_HEAP`, `VALHALLA_THREADS` | память и потоки |
 
 За обратным прокси или балансировщиком лимит видит адрес прокси, а не клиента, в этом случае ограничивайте запросы на границе.
@@ -72,5 +73,5 @@ docker compose up -d
 | Данные | Как |
 |--------|-----|
 | Тайлы, подъезды | пересобрать `tiles/build.sh` на свежей выгрузке, заменить файлы |
-| Граф маршрутов | заменить pbf, удалить старый граф (см. [regions.ru.md](regions.ru.md)), перезапустить `valhalla` |
+| Граф маршрутов | заменить pbf, удалить старый граф вместе с `traffic.tar` и `traffic.tar.state.json` (см. [regions.ru.md](regions.ru.md)), перезапустить `valhalla`, выполнить `scripts/enable-traffic.sh` |
 | Поисковый индекс | удалить `data/photon/photon_data`, снова запустить `scripts/photon-setup.sh` |

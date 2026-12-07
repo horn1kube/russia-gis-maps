@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { GeocoderError, createGeocoder, isAmbiguous } from './geocoder.mjs';
 import { MODES, buildValhallaRequest, normalizeRoute, parseCoordinate } from './route.mjs';
+import { TrafficError, createTraffic } from './traffic.mjs';
 
 export function loadConfig(env = process.env) {
   return {
@@ -10,6 +11,8 @@ export function loadConfig(env = process.env) {
     geocodeBbox: env.GEOCODE_BBOX ?? '',
     corsOrigins: (env.CORS_ORIGINS ?? '*').split(',').map((s) => s.trim()).filter(Boolean),
     rateLimitPerMinute: Number(env.RATE_LIMIT_PER_MINUTE ?? 120),
+    trafficExtract: env.TRAFFIC_EXTRACT ?? '',
+    trafficToken: env.TRAFFIC_TOKEN ?? '',
   };
 }
 
@@ -19,10 +22,30 @@ const json = (res, status, body, headers = {}) => {
 };
 
 const MAX_VIA = 18;
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
+
+async function readJson(req) {
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_BODY_BYTES) throw new TrafficError(413, 'body_too_large', { maxBytes: MAX_BODY_BYTES });
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw new TrafficError(400, 'invalid_json');
+  }
+}
 
 export function createApp(config, fetchImpl = fetch) {
   const hits = new Map();
   const geocoder = createGeocoder(config, fetchImpl);
+  const traffic = config.trafficExtract
+    ? createTraffic({ extractPath: config.trafficExtract, valhallaUrl: config.valhallaUrl, fetchImpl })
+    : null;
+  traffic?.init();
 
   const corsHeaders = (origin) => {
     const allowAll = config.corsOrigins.includes('*');
@@ -113,7 +136,7 @@ export function createApp(config, fetchImpl = fetch) {
       upstream = await fetchImpl(`${config.valhallaUrl}/${optimized ? 'optimized_route' : 'route'}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(buildValhallaRequest({ from, via, to, mode, lang })),
+        body: JSON.stringify(buildValhallaRequest({ from, via, to, mode, lang, liveTraffic: traffic?.active })),
       });
     } catch {
       return json(res, 502, { error: 'routing_unavailable' }, cors);
@@ -126,16 +149,34 @@ export function createApp(config, fetchImpl = fetch) {
     return json(res, 200, normalizeRoute(await upstream.json(), { from, via, to, mode, optimized }), cors);
   }
 
+  async function trafficEndpoint(req, res, cors) {
+    if (!traffic) return json(res, 501, { error: 'traffic_disabled' }, cors);
+    if (!['GET', 'PUT', 'DELETE'].includes(req.method)) return json(res, 405, { error: 'method_not_allowed' }, cors);
+    if (req.method !== 'GET' && config.trafficToken && req.headers.authorization !== `Bearer ${config.trafficToken}`) {
+      return json(res, 401, { error: 'unauthorized' }, cors);
+    }
+    try {
+      if (req.method === 'GET') return json(res, 200, await traffic.get(), cors);
+      if (req.method === 'DELETE') return json(res, 200, await traffic.clear(), cors);
+      return json(res, 200, await traffic.put(await readJson(req)), cors);
+    } catch (e) {
+      if (e instanceof TrafficError) return json(res, e.status, { error: e.code, ...e.detail }, cors);
+      console.error('traffic update failed', e);
+      return json(res, 500, { error: 'internal_error' }, cors);
+    }
+  }
+
   return createServer(async (req, res) => {
     const cors = corsHeaders(req.headers.origin);
     const url = new URL(req.url, 'http://localhost');
     if (req.method === 'OPTIONS') {
-      res.writeHead(204, { ...cors, 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-allow-headers': 'content-type' });
+      res.writeHead(204, { ...cors, 'access-control-allow-methods': 'GET, PUT, DELETE, OPTIONS', 'access-control-allow-headers': 'content-type, authorization' });
       return res.end();
     }
-    if (req.method !== 'GET') return json(res, 405, { error: 'method_not_allowed' }, cors);
+    if (req.method !== 'GET' && url.pathname !== '/traffic') return json(res, 405, { error: 'method_not_allowed' }, cors);
     if (url.pathname === '/health') return json(res, 200, { status: 'ok' }, cors);
     if (limited(req.socket.remoteAddress ?? 'unknown')) return json(res, 429, { error: 'rate_limited' }, cors);
+    if (url.pathname === '/traffic') return trafficEndpoint(req, res, cors);
     if (url.pathname === '/route') return route(url.searchParams, res, cors);
     if (url.pathname === '/geocode') return geocode(url.searchParams, res, cors);
     if (url.pathname === '/reverse') return reverse(url.searchParams, res, cors);

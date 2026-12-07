@@ -44,7 +44,9 @@ docker compose up -d valhalla
 ```bash
 docker compose stop valhalla
 rm -rf data/valhalla/valhalla_tiles data/valhalla/valhalla_tiles.tar data/valhalla/file_hashes.txt
+rm -f data/valhalla/traffic.tar data/valhalla/traffic.tar.state.json   # идентификаторы рёбер меняются вместе с графом
 docker compose up -d valhalla
+scripts/enable-traffic.sh   # после сборки графа, если используете PUT /traffic
 ```
 
 Несколько `.pbf` в папке дают один граф, покрывающий все. Точки вне графа получают `404 no_route`.

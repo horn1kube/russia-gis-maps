@@ -1,7 +1,7 @@
 {
   "name": "rufreegis",
   "description": "Skill for the Rufreegis map API: geocoding, routing, multi-stop and optimized routes, and embedding the web map with custom markers.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": { "name": "horn1kube" },
   "homepage": "https://github.com/horn1kube/russia-gis-maps",
   "repository": "https://github.com/horn1kube/russia-gis-maps",
